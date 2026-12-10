@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { HashRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppShell } from './components/common/AppShell';
 import { HomePortal } from './pages/public/HomePortal';
@@ -24,7 +24,7 @@ const queryClient = new QueryClient({
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <HashRouter>
         <AppShell>
           <Routes>
             {/* Public Citizen Workspace */}
@@ -44,7 +44,7 @@ export function App() {
             <Route path="/official/assembly" element={<AssemblyQueue />} />
           </Routes>
         </AppShell>
-      </BrowserRouter>
+      </HashRouter>
     </QueryClientProvider>
   );
 }

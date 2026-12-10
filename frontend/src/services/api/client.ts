@@ -1,16 +1,36 @@
 import { useAuthStore } from '../../store/useAppStore';
+import { handleOfflineRequest } from './offlineAdapter';
 
 const API_BASE = '/api/v1';
 
+const isStaticDemoHost = () =>
+  import.meta.env.VITE_STATIC_DEMO === 'true' ||
+  (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io'));
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = useAuthStore.getState().token;
+  const { token, user } = useAuthStore.getState();
+
+  if (isStaticDemoHost()) {
+    return handleOfflineRequest<T>(path, options, user);
+  }
+
   const headers: Record<string, string> = {
     ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers as Record<string, string> | undefined),
   };
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  } catch {
+    return handleOfflineRequest<T>(path, options, user);
+  }
+
+  if (res.status === 404 && !res.headers.get('X-Request-Id')) {
+    return handleOfflineRequest<T>(path, options, user);
+  }
+
   if (!res.ok) {
     let errMsg = `Request failed (${res.status})`;
     try {
