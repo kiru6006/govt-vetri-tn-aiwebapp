@@ -137,12 +137,12 @@ def seed_all(db: Session) -> None:
         )
 
     persons = [
-        ("PER-01", "Thiru. R. Karthikeyan, IAS", "திரு. இரா. கார்த்திகேயன், இ.ஆ.ப.", "IAS", "+91-94440-10001", "cmo@tn.gov.in"),
-        ("PER-02", "Tmt. S. Meenakshi, IAS", "திருமதி. ச. மீனாட்சி, இ.ஆ.ப.", "IAS", "+91-94440-20002", "collrmdu@nic.in"),
-        ("PER-03", "Er. M. Senthil Kumar", "பொறி. மு. செந்தில் குமார்", "TNEngg", "+91-94440-30003", "nodal.twad.mdu@tn.gov.in"),
-        ("PER-04", "Er. P. Vigneshwaran", "பொறி. ப. விக்னேஸ்வரன்", "TNEngg", "+91-94440-30004", "aee.twad.mdu@tn.gov.in"),
-        ("PER-05", "Er. K. Balasubramanian", "பொறி. க. பாலசுப்பிரமணியன்", "TNHwy", "+91-94440-40005", "de.hwy.cbe@tn.gov.in"),
-        ("PER-06", "Dr. A. Kavitha", "மரு. அ. கவிதா", "TNMed", "+91-94440-50006", "ddhs.chn@tn.gov.in"),
+        ("PER-01", "Thiru. R. Karthikeyan, IAS", "திரு. இரா. கார்த்திகேயன், இ.ஆ.ப.", "IAS", "+91-00000-00001", "cmo@tn.gov.in"),
+        ("PER-02", "Tmt. S. Meenakshi, IAS", "திருமதி. ச. மீனாட்சி, இ.ஆ.ப.", "IAS", "+91-00000-00002", "collrmdu@nic.in"),
+        ("PER-03", "Er. M. Senthil Kumar", "பொறி. மு. செந்தில் குமார்", "TNEngg", "+91-00000-00003", "nodal.twad.mdu@tn.gov.in"),
+        ("PER-04", "Er. P. Vigneshwaran", "பொறி. ப. விக்னேஸ்வரன்", "TNEngg", "+91-00000-00004", "aee.twad.mdu@tn.gov.in"),
+        ("PER-05", "Er. K. Balasubramanian", "பொறி. க. பாலசுப்பிரமணியன்", "TNHwy", "+91-00000-00005", "de.hwy.cbe@tn.gov.in"),
+        ("PER-06", "Dr. A. Kavitha", "மரு. அ. கவிதா", "TNMed", "+91-00000-00006", "ddhs.chn@tn.gov.in"),
     ]
     for per_id, en, ta, cadre, cug, em in persons:
         db.add(Person(id=per_id, full_name_en=en, full_name_ta=ta, cadre=cadre, cug_mobile=cug, official_email=em))
@@ -165,6 +165,7 @@ def seed_all(db: Session) -> None:
         ("USR-CIT-REG", "Prakash Rajendran", "Citizen #1092", "XXXXXX4411", "9840014411", "MOBILE_OTP", None, "CITIZEN_REGISTERED", "TN-CBE", None, None),
         ("USR-NODAL", "Er. M. Senthil Kumar (Nodal Officer)", None, "XXXXXX3003", "9444030003", "OFFICIAL_SSO", hash_salted("OFF-NODAL-01"), "NODAL_OFFICER", "TN-MDU", "DEPT-MAWS", "POS-NODAL-MAWS-MDU"),
         ("USR-DPMU", "Lakshmi Narayanan (DPMU Admin)", None, "XXXXXX6001", "9444060001", "OFFICIAL_SSO", hash_salted("OFF-DPMU-01"), "DEPT_ADMIN_DPMU", "TN-CHN", "DEPT-ITDS", None),
+        ("USR-CADM", "Aravindhan K (Content Admin - Draft)", None, "XXXXXX6003", "9444060003", "OFFICIAL_SSO", hash_salted("OFF-CADM-01"), "CONTENT_ADMIN", "TN-CHN", "DEPT-ITDS", None),
         ("USR-MOD", "Deepa Sundaram (AI Moderator)", None, "XXXXXX6002", "9444060002", "OFFICIAL_SSO", hash_salted("OFF-MOD-01"), "AI_MODERATOR", "TN-CHN", "DEPT-MM", None),
         ("USR-COLL", "Tmt. S. Meenakshi, IAS (Collector)", None, "XXXXXX2002", "9444020002", "OFFICIAL_SSO", hash_salted("OFF-COLL-01"), "DISTRICT_COLLECTOR", "TN-MDU", "DEPT-REV", "POS-COLL-MDU"),
         ("USR-EXEC", "Thiru. R. Karthikeyan, IAS (CMO)", None, "XXXXXX0001", "9444010001", "OFFICIAL_SSO", hash_salted("OFF-CMO-01"), "EXECUTIVE_VIEWER", None, "DEPT-MM", "POS-CMO-SEC"),

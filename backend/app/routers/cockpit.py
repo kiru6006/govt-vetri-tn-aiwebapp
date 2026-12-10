@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.engine import recompute_gap_findings, search_active_gos_rag
 from app.core.database import get_db
+from app.core.policy import build_scope_envelope, enforce_department_scope, enforce_district_scope, require_capability
 from app.core.security import OFFICIAL_ROLES, require_roles
 from app.models.entities import (
     ActionTakenReport,
@@ -32,16 +33,17 @@ def attention_queue(
     db: Session = Depends(get_db),
 ):
     recompute_gap_findings(db)
+    require_capability(user, "cockpit:read")
 
-    # Role scoping: Collectors see own district; Nodal/DPMU see own dept unless CMO/Super Admin
-    eff_dist = district_id or (user.district_id if user.role == "DISTRICT_COLLECTOR" else None)
-    eff_dept = department_id or (user.department_id if user.role in {"NODAL_OFFICER", "DEPT_ADMIN_DPMU"} else None)
+    # Strict scope enforcement: Collectors locked to own district; Nodal/DPMU locked to own dept
+    eff_dist = enforce_district_scope(user, district_id)
+    eff_dept = enforce_department_scope(user, department_id)
 
     q = db.query(GapFinding).filter(GapFinding.status != "RESOLVED")
     if eff_dist:
-        q = q.filter((GapFinding.district_id == eff_dist) | (GapFinding.district_id.is_(None)))
+        q = q.filter(GapFinding.district_id == eff_dist)
     if eff_dept:
-        q = q.filter((GapFinding.department_id == eff_dept) | (GapFinding.department_id.is_(None)))
+        q = q.filter(GapFinding.department_id == eff_dept)
 
     preset_map = {
         "budget_vs_rating": "BUDGET_VS_RATING",
@@ -104,14 +106,25 @@ def attention_queue(
             for g in gaps
         ]
 
-    # "Changed in Last 24 Hours" delta strip (anti-dashboard triage)
-    sla_breached_cnt = db.query(DemandOrPetition).filter(DemandOrPetition.sla_breached.is_(True)).count()
-    reopened_cnt = db.query(DemandOrPetition).filter(DemandOrPetition.reopen_count > 0).count()
-    clusters_cnt = db.query(RootCauseCluster).filter(RootCauseCluster.status == "OPEN").count()
-    hygiene_cnt = db.query(DataQualityException).filter(DataQualityException.status == "OPEN").count()
+    # Scoped "Changed in Last 24 Hours" delta strip
+    dem_scope = db.query(DemandOrPetition)
+    if eff_dist:
+        dem_scope = dem_scope.filter(DemandOrPetition.district_id == eff_dist)
+    if eff_dept:
+        dem_scope = dem_scope.filter(DemandOrPetition.department_id == eff_dept)
+    sla_breached_cnt = dem_scope.filter(DemandOrPetition.sla_breached.is_(True)).count()
+    reopened_cnt = dem_scope.filter(DemandOrPetition.reopen_count > 0).count()
+    clu_q = db.query(RootCauseCluster).filter(RootCauseCluster.status == "OPEN")
+    if eff_dist:
+        clu_q = clu_q.filter(RootCauseCluster.district_id == eff_dist)
+    if eff_dept:
+        clu_q = clu_q.filter(RootCauseCluster.department_id == eff_dept)
+    clusters_cnt = clu_q.count()
+    hygiene_cnt = db.query(DataQualityException).filter(DataQualityException.status == "OPEN").count() if not eff_dist and not eff_dept else 0
     directives_pending = db.query(Directive).filter(Directive.readiness_status == "PENDING_INPUT").count()
 
     return {
+        "scope": build_scope_envelope(user),
         "changed_24h": [
             {"key": "sla_breached", "label_en": f"{sla_breached_cnt} SLA Breached", "severity": "critical"},
             {"key": "near_10k_5l", "label_en": f"{len(near_10k_5l)} Petitions Near/Past 10K–5L", "severity": "amber"},
@@ -145,6 +158,7 @@ def five_question_dossier(
     user: User = Depends(require_roles(OFFICIAL_ROLES)),
     db: Session = Depends(get_db),
 ):
+    require_capability(user, "dossier:read")
     et = entity_type.upper()
     role = user.role
     title = entity_id
@@ -160,6 +174,8 @@ def five_question_dossier(
         d = db.get(DemandOrPetition, entity_id)
         if not d:
             raise HTTPException(status_code=404, detail="Demand not found")
+        enforce_district_scope(user, d.district_id)
+        enforce_department_scope(user, d.department_id)
         proj = db.get(Project, d.linked_project_id) if d.linked_project_id else None
         atrs = db.query(ActionTakenReport).filter(ActionTakenReport.demand_id == d.id).all()
         title = f"{d.tracking_id}: {d.title}"
@@ -186,6 +202,8 @@ def five_question_dossier(
         p = db.get(Project, entity_id)
         if not p:
             raise HTTPException(status_code=404, detail="Project not found")
+        enforce_district_scope(user, p.district_id)
+        enforce_department_scope(user, p.department_id)
         linked = db.query(DemandOrPetition).filter(DemandOrPetition.linked_project_id == p.id).all()
         title = f"{p.id}: {p.title_en}"
         q1_history = {
@@ -297,7 +315,12 @@ def list_clusters(user: User = Depends(require_roles(OFFICIAL_ROLES)), db: Sessi
 @router.get("/analytics/district-gaps")
 def district_gap_matrix(user: User = Depends(require_roles(OFFICIAL_ROLES)), db: Session = Depends(get_db)):
     """Zero-PII district gap concentration with minimum cell-size privacy suppression (<5)."""
-    districts = db.query(District).order_by(District.name_en).all()
+    require_capability(user, "cockpit:read")
+    eff_dist = enforce_district_scope(user, None)
+    dist_q = db.query(District).order_by(District.name_en)
+    if eff_dist:
+        dist_q = dist_q.filter(District.id == eff_dist)
+    districts = dist_q.all()
     rows = []
     for dist in districts:
         dem_cnt = db.query(DemandOrPetition).filter(DemandOrPetition.district_id == dist.id).count()

@@ -289,13 +289,17 @@ def advance_directive(
 
 
 @workflow_router.get("/assembly-queue")
-def assembly_5l_queue(user: User = Depends(require_roles(OFFICIAL_ROLES)), db: Session = Depends(get_db)):
-    rows = (
-        db.query(DemandOrPetition)
-        .filter((DemandOrPetition.escalation_tier == "TIER_2_5L_ASSEMBLY") | (DemandOrPetition.signature_count >= 400_000))
-        .order_by(DemandOrPetition.signature_count.desc())
-        .all()
-    )
+def assembly_5l_queue(
+    user: User = Depends(require_roles({"LA_SECRETARIAT", "EXECUTIVE_VIEWER", "SUPER_ADMIN"})),
+    db: Session = Depends(get_db),
+):
+    q = db.query(DemandOrPetition)
+    if user.role == "LA_SECRETARIAT":
+        # LA Secretariat sees ONLY formally referred >= 5,00,000 signature petitions
+        q = q.filter(DemandOrPetition.signature_count >= 500_000)
+    else:
+        q = q.filter((DemandOrPetition.escalation_tier == "TIER_2_5L_ASSEMBLY") | (DemandOrPetition.signature_count >= 400_000))
+    rows = q.order_by(DemandOrPetition.signature_count.desc()).all()
     return [
         {
             "id": d.id,
@@ -317,7 +321,7 @@ def assembly_5l_queue(user: User = Depends(require_roles(OFFICIAL_ROLES)), db: S
 @cms_router.post("/projects")
 def cms_create_project(
     payload: CMSProjectCreate,
-    user: User = Depends(require_roles({"DEPT_ADMIN_DPMU", "CONTENT_ADMIN", "SUPER_ADMIN"})),
+    user: User = Depends(require_roles({"DEPT_ADMIN_DPMU", "SUPER_ADMIN"})),
     db: Session = Depends(get_db),
 ):
     pid = f"VTN-PRJ-2026-{uuid.uuid4().hex[:4].upper()}"

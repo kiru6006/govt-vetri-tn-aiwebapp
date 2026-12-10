@@ -1,0 +1,93 @@
+{
+  "version": "4.0.0",
+  "roles": {
+    "ANONYMOUS": {
+      "label": "Guest (Read-Only)",
+      "workspace": "public",
+      "landing_route": "/",
+      "scope_type": "PUBLIC",
+      "capabilities": ["public:read"],
+      "allowed_routes": ["/", "/vetri", "/vetri/:id", "/makkal", "/makkal/:id", "/departments", "/directories", "/privacy-rights", "/forbidden"]
+    },
+    "CITIZEN_REGISTERED": {
+      "label": "Citizen (OTP Only)",
+      "workspace": "public",
+      "landing_route": "/citizen/dashboard",
+      "scope_type": "SELF",
+      "capabilities": ["public:read", "citizen:submit", "citizen:comment", "citizen:dashboard", "dpdp:self"],
+      "allowed_routes": ["/", "/vetri", "/vetri/:id", "/makkal", "/makkal/:id", "/departments", "/directories", "/citizen/dashboard", "/me", "/privacy-rights", "/forbidden"]
+    },
+    "CITIZEN_VERIFIED": {
+      "label": "Verified Citizen (e-KYC)",
+      "workspace": "public",
+      "landing_route": "/citizen/dashboard",
+      "scope_type": "SELF",
+      "capabilities": ["public:read", "citizen:submit", "citizen:comment", "citizen:endorse", "citizen:dashboard", "dpdp:self"],
+      "allowed_routes": ["/", "/vetri", "/vetri/:id", "/makkal", "/makkal/:id", "/departments", "/directories", "/citizen/dashboard", "/me", "/privacy-rights", "/forbidden"]
+    },
+    "NODAL_OFFICER": {
+      "label": "Dept Nodal Officer (MAWS)",
+      "workspace": "official",
+      "landing_route": "/official/nodal",
+      "scope_type": "DEPARTMENT",
+      "capabilities": ["public:read", "cockpit:read", "dossier:read", "nodal:inbox", "atr:draft", "atr:publish", "directive:update", "field:verify"],
+      "allowed_routes": ["/", "/vetri", "/vetri/:id", "/makkal", "/makkal/:id", "/departments", "/directories", "/official/nodal", "/official/cockpit", "/official/dossier/:entityType/:entityId", "/official/accountability", "/forbidden"]
+    },
+    "DISTRICT_COLLECTOR": {
+      "label": "District Collector (Madurai)",
+      "workspace": "official",
+      "landing_route": "/official/cockpit",
+      "scope_type": "DISTRICT",
+      "capabilities": ["public:read", "cockpit:read", "dossier:read", "nodal:inbox", "directive:issue", "directive:update", "analytics:read", "analytics:export", "blocker:manage", "decision:record", "field:verify", "pii:reveal"],
+      "allowed_routes": ["/", "/vetri", "/vetri/:id", "/makkal", "/makkal/:id", "/departments", "/directories", "/official/cockpit", "/official/executive", "/official/dossier/:entityType/:entityId", "/official/nodal", "/official/accountability", "/forbidden"]
+    },
+    "EXECUTIVE_VIEWER": {
+      "label": "CMO / Executive Viewer",
+      "workspace": "official",
+      "landing_route": "/official/executive",
+      "scope_type": "STATE_AGGREGATE",
+      "capabilities": ["public:read", "cockpit:read", "dossier:read", "directive:issue", "analytics:read", "analytics:export", "blocker:manage", "decision:record", "assembly:read", "audit:read", "pii:reveal"],
+      "allowed_routes": ["/", "/vetri", "/vetri/:id", "/makkal", "/makkal/:id", "/departments", "/directories", "/official/executive", "/official/cockpit", "/official/dossier/:entityType/:entityId", "/official/accountability", "/official/assembly", "/official/admin", "/forbidden"]
+    },
+    "AI_MODERATOR": {
+      "label": "AI Moderator (HITL)",
+      "workspace": "official",
+      "landing_route": "/official/moderation",
+      "scope_type": "MODERATION_QUEUE",
+      "capabilities": ["public:read", "moderation:read", "moderation:decide", "moderation:drift"],
+      "allowed_routes": ["/", "/vetri", "/vetri/:id", "/makkal", "/makkal/:id", "/departments", "/directories", "/official/moderation", "/forbidden"]
+    },
+    "CONTENT_ADMIN": {
+      "label": "Content Admin (Draft Only)",
+      "workspace": "official",
+      "landing_route": "/official/cms",
+      "scope_type": "DEPARTMENT",
+      "capabilities": ["public:read", "cms:draft", "cms:read"],
+      "allowed_routes": ["/", "/vetri", "/vetri/:id", "/makkal", "/makkal/:id", "/departments", "/directories", "/official/cms", "/forbidden"]
+    },
+    "DEPT_ADMIN_DPMU": {
+      "label": "DPMU CMS Admin",
+      "workspace": "official",
+      "landing_route": "/official/cms",
+      "scope_type": "DEPARTMENT",
+      "capabilities": ["public:read", "cms:draft", "cms:read", "cms:publish", "cms:hygiene", "moderation:read"],
+      "allowed_routes": ["/", "/vetri", "/vetri/:id", "/makkal", "/makkal/:id", "/departments", "/directories", "/official/cms", "/official/moderation", "/forbidden"]
+    },
+    "LA_SECRETARIAT": {
+      "label": "Assembly Secretariat (5L)",
+      "workspace": "official",
+      "landing_route": "/official/assembly",
+      "scope_type": "ASSEMBLY_5L",
+      "capabilities": ["public:read", "assembly:read", "assembly:export", "dossier:read"],
+      "allowed_routes": ["/", "/vetri", "/vetri/:id", "/makkal", "/makkal/:id", "/departments", "/directories", "/official/assembly", "/official/dossier/:entityType/:entityId", "/forbidden"]
+    },
+    "SUPER_ADMIN": {
+      "label": "Super Admin (TNeGA)",
+      "workspace": "official",
+      "landing_route": "/official/admin",
+      "scope_type": "SYSTEM",
+      "capabilities": ["*"],
+      "allowed_routes": ["*"]
+    }
+  }
+}

@@ -12,7 +12,7 @@ const DEMO_USERS: Record<string, any> = {
   CITIZEN_REGISTERED: { id: 'USR-CIT-REG', full_name: 'Prakash Rajendran', display_alias: 'Citizen #1092', mobile_masked: 'XXXXXX4411', auth_provider: 'MOBILE_OTP', is_kyc_verified: false, role: 'CITIZEN_REGISTERED', is_official: false, district_id: 'TN-CBE', district_name_en: 'Coimbatore', preferred_lang: 'en' },
   NODAL_OFFICER: { id: 'USR-NODAL', full_name: 'Er. M. Senthil Kumar (Nodal Officer)', mobile_masked: 'XXXXXX3003', auth_provider: 'OFFICIAL_SSO', is_kyc_verified: true, role: 'NODAL_OFFICER', is_official: true, district_id: 'TN-MDU', department_id: 'DEPT-MAWS', position_id: 'POS-NODAL-MAWS-MDU', position_title_en: 'Nodal Officer, TWAD Water Supply (Madurai)', preferred_lang: 'en' },
   DEPT_ADMIN_DPMU: { id: 'USR-DPMU', full_name: 'Lakshmi Narayanan (DPMU Admin)', mobile_masked: 'XXXXXX6001', auth_provider: 'OFFICIAL_SSO', is_kyc_verified: true, role: 'DEPT_ADMIN_DPMU', is_official: true, district_id: 'TN-CHN', department_id: 'DEPT-ITDS', preferred_lang: 'en' },
-  CONTENT_ADMIN: { id: 'USR-DPMU', full_name: 'Lakshmi Narayanan (Content Admin)', mobile_masked: 'XXXXXX6001', auth_provider: 'OFFICIAL_SSO', is_kyc_verified: true, role: 'CONTENT_ADMIN', is_official: true, district_id: 'TN-CHN', department_id: 'DEPT-ITDS', preferred_lang: 'en' },
+  CONTENT_ADMIN: { id: 'USR-CADM', full_name: 'Aravindhan K (Content Admin - Draft)', mobile_masked: 'XXXXXX6003', auth_provider: 'OFFICIAL_SSO', is_kyc_verified: true, role: 'CONTENT_ADMIN', is_official: true, district_id: 'TN-CHN', department_id: 'DEPT-ITDS', preferred_lang: 'en' },
   AI_MODERATOR: { id: 'USR-MOD', full_name: 'Deepa Sundaram (AI Moderator)', mobile_masked: 'XXXXXX6002', auth_provider: 'OFFICIAL_SSO', is_kyc_verified: true, role: 'AI_MODERATOR', is_official: true, district_id: 'TN-CHN', department_id: 'DEPT-MM', preferred_lang: 'en' },
   DISTRICT_COLLECTOR: { id: 'USR-COLL', full_name: 'Tmt. S. Meenakshi, IAS (Collector)', mobile_masked: 'XXXXXX2002', auth_provider: 'OFFICIAL_SSO', is_kyc_verified: true, role: 'DISTRICT_COLLECTOR', is_official: true, district_id: 'TN-MDU', department_id: 'DEPT-REV', position_id: 'POS-COLL-MDU', position_title_en: 'District Collector, Madurai', preferred_lang: 'en' },
   EXECUTIVE_VIEWER: { id: 'USR-EXEC', full_name: 'Thiru. R. Karthikeyan, IAS (CMO)', mobile_masked: 'XXXXXX0001', auth_provider: 'OFFICIAL_SSO', is_kyc_verified: true, role: 'EXECUTIVE_VIEWER', is_official: true, department_id: 'DEPT-MM', position_id: 'POS-CMO-SEC', position_title_en: 'Secretary to Chief Minister', preferred_lang: 'en' },
@@ -207,6 +207,14 @@ function loadDB() {
   return init;
 }
 
+export function resetDemoState(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 function saveDB(db: any) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -240,7 +248,10 @@ export async function handleOfflineRequest<T>(path: string, options: RequestInit
     return { access_token: 'demo-ekyc-token', user: u } as T;
   }
   if (cleanPath === '/auth/pii/reveal') {
-    return { audited: true, revealed: { incumbent: 'Er. M. Senthil Kumar', cug_mobile: '+91-94440-30003', office_phone: '0452-2534400' } } as T;
+    if (!currentUser || !['EXECUTIVE_VIEWER', 'DISTRICT_COLLECTOR', 'SUPER_ADMIN'].includes(currentUser.role)) {
+      throw new Error('Role lacks pii:reveal capability.');
+    }
+    return { audited: true, revealed: { incumbent: 'Synthetic Demo Officer', cug_mobile: '+91-00000-00003 (SYNTHETIC)', office_phone: '044-0000-0000' } } as T;
   }
 
   // Vetri TN & Home
@@ -414,35 +425,53 @@ export async function handleOfflineRequest<T>(path: string, options: RequestInit
   }
   if (cleanPath === '/linking/notifications') return db.notifications as T;
 
-  // Cockpit & Gap Highlighter
+  // Cockpit & Gap Highlighter (Strictly Role-Scoped per Spec v3/v4)
   if (cleanPath === '/cockpit/attention-queue') {
     const preset = params.get('preset') || 'all_critical';
+    const role = currentUser?.role || 'ANONYMOUS';
+    const reqDist = params.get('district_id') || '';
+    const reqDept = params.get('department_id') || '';
+
+    if (role === 'DISTRICT_COLLECTOR' && reqDist && currentUser?.district_id && reqDist !== currentUser.district_id) {
+      throw new Error(`Collector scope locked to district '${currentUser.district_id}'; cross-district access denied.`);
+    }
+    if (role === 'NODAL_OFFICER' && reqDept && currentUser?.department_id && reqDept !== currentUser.department_id) {
+      throw new Error(`Nodal Officer scope locked to department '${currentUser.department_id}'; cross-department access denied.`);
+    }
+
+    const effDist = role === 'DISTRICT_COLLECTOR' ? currentUser?.district_id : reqDist || null;
+    const effDept = role === 'NODAL_OFFICER' ? currentUser?.department_id : reqDept || null;
+
     const allGaps = [
-      { id: 'GAP-1', gap_type: 'ROOT_CAUSE_CLUSTER', entity_type: 'PROJECT', entity_id: 'VTN-PRJ-2026-001', priority_score: 91, why_important: '38 Madurai North water demands converge on uncommissioned Sellur OHT (92% funds released, valve & power feeder pending).', potential_impact: '38 separate citizen demands (11,420 total signatures) share one underlying blocker.', required_action: 'Resolve single root-cause blocker via inter-departmental directive instead of piecemeal ticket replies.', confidence_score: 0.95, status: 'OPEN', readiness: 'PENDING_INPUT' },
-      { id: 'GAP-2', gap_type: 'BUDGET_VS_RATING', entity_type: 'PROJECT', entity_id: 'VTN-PRJ-2026-001', priority_score: 89, why_important: 'Financial utilization (92%) exceeds physical progress (64%) by 28pp while verified citizen rating is 1.9/5.', potential_impact: '₹45.0 Cr sanctioned outlay is not translating into expected citizen service delivery.', required_action: 'Conduct joint technical field verification and publish milestone-linked ATR within 7 days.', confidence_score: 0.94, status: 'OPEN', readiness: 'PENDING_INPUT' },
-      { id: 'GAP-3', gap_type: 'FAKE_CLOSURE', entity_type: 'DEMAND', entity_id: 'DEM-001', priority_score: 86, why_important: 'Demand MA-2026-000101 was disputed and reopened (1x) after ATR publication due to unverified field resolution.', potential_impact: 'Repeated premature closures erode citizen trust and inflate signature escalation velocity.', required_action: 'Escalate to HoD; mandate geo-tagged photographic proof and commissioning date before re-closure.', confidence_score: 0.94, status: 'OPEN', readiness: 'OVERDUE' },
-      { id: 'GAP-4', gap_type: 'COVERAGE_DESERT', entity_type: 'DEMAND', entity_id: 'DEM-004', priority_score: 78, why_important: 'Active citizen demand (MA-2026-000104, 1,840 endorsements) highlights Drinking Water gap in Ramanathapuram with 0 ongoing projects.', potential_impact: 'Unserved habitations face prolonged service exclusion without sanctioned capital work.', required_action: 'Submit DPR feasibility note to Department Secretary & District Collector.', confidence_score: 0.92, status: 'OPEN', readiness: 'OVERDUE' },
-      { id: 'GAP-5', gap_type: 'DATA_HYGIENE', entity_type: 'POSITION', entity_id: 'POS-NODAL-SED-VACANT', priority_score: 68, why_important: "Nodal Position 'Chief Educational Officer, Ramanathapuram' is VACANT with active linked demands.", potential_impact: 'Vacant nodal posts break SLA routing and accountability.', required_action: 'Assign DPMU Admin to remediate exception in Data Hygiene Queue.', confidence_score: 0.96, status: 'OPEN', readiness: 'PENDING_INPUT' },
+      { id: 'GAP-1', gap_type: 'ROOT_CAUSE_CLUSTER', entity_type: 'PROJECT', entity_id: 'VTN-PRJ-2026-001', district_id: 'TN-MDU', department_id: 'DEPT-MAWS', priority_score: 91, why_important: '38 Madurai North water demands converge on uncommissioned Sellur OHT (92% funds released, valve & power feeder pending).', potential_impact: '38 separate citizen demands (11,420 total signatures) share one underlying blocker.', required_action: 'Resolve single root-cause blocker via inter-departmental directive instead of piecemeal ticket replies.', confidence_score: 0.95, confidence_state: 'TO_BE_VERIFIED', status: 'OPEN', readiness: 'PENDING_INPUT' },
+      { id: 'GAP-2', gap_type: 'BUDGET_VS_RATING', entity_type: 'PROJECT', entity_id: 'VTN-PRJ-2026-001', district_id: 'TN-MDU', department_id: 'DEPT-MAWS', priority_score: 89, why_important: 'Financial utilization (92%) exceeds physical progress (64%) by 28pp while verified citizen rating is 1.9/5.', potential_impact: '₹45.0 Cr sanctioned outlay is not translating into expected citizen service delivery.', required_action: 'Conduct joint technical field verification and publish milestone-linked ATR within 7 days.', confidence_score: 0.94, confidence_state: 'TO_BE_VERIFIED', status: 'OPEN', readiness: 'PENDING_INPUT' },
+      { id: 'GAP-3', gap_type: 'FAKE_CLOSURE', entity_type: 'DEMAND', entity_id: 'DEM-001', district_id: 'TN-MDU', department_id: 'DEPT-MAWS', priority_score: 86, why_important: 'Demand MA-2026-000101 was disputed and reopened (1x) after ATR publication due to unverified field resolution.', potential_impact: 'Repeated premature closures erode citizen trust and inflate signature escalation velocity.', required_action: 'Escalate to HoD; mandate geo-tagged photographic proof and commissioning date before re-closure.', confidence_score: 0.94, confidence_state: 'CORROBORATED', status: 'OPEN', readiness: 'OVERDUE' },
+      { id: 'GAP-4', gap_type: 'CHRONIC_SLA_BREACH', entity_type: 'DEMAND', entity_id: 'DEM-004', district_id: 'TN-RMD', department_id: 'DEPT-MAWS', priority_score: 78, why_important: 'Active citizen demand (MA-2026-000104, 1,840 endorsements) exceeded indicative response timeline in Ramanathapuram.', potential_impact: 'Unserved habitations face prolonged service exclusion without sanctioned capital work.', required_action: 'Submit DPR feasibility note to Department Secretary & District Collector.', confidence_score: 0.92, confidence_state: 'TO_BE_VERIFIED', status: 'OPEN', readiness: 'OVERDUE' },
+      { id: 'GAP-5', gap_type: 'DATA_HYGIENE', entity_type: 'POSITION', entity_id: 'POS-NODAL-SED-VACANT', district_id: 'TN-RMD', department_id: 'DEPT-SED', priority_score: 68, why_important: "Nodal Position 'Chief Educational Officer, Ramanathapuram' is VACANT with active linked demands.", potential_impact: 'Vacant nodal posts break SLA routing and accountability.', required_action: 'Assign DPMU Admin to remediate exception in Data Hygiene Queue.', confidence_score: 0.96, confidence_state: 'VERIFIED', status: 'OPEN', readiness: 'PENDING_INPUT' },
     ];
-    const map: Record<string, string> = { budget_vs_rating: 'BUDGET_VS_RATING', coverage_desert: 'COVERAGE_DESERT', fake_closure: 'FAKE_CLOSURE', sla_breached: 'FAKE_CLOSURE', root_cause_clusters: 'ROOT_CAUSE_CLUSTER', data_hygiene: 'DATA_HYGIENE' };
+    let scopedGaps = allGaps.filter((g) => (!effDist || g.district_id === effDist) && (!effDept || g.department_id === effDept));
+    const map: Record<string, string> = { budget_vs_rating: 'BUDGET_VS_RATING', coverage_desert: 'COVERAGE_DESERT', fake_closure: 'FAKE_CLOSURE', sla_breached: 'CHRONIC_SLA_BREACH', root_cause_clusters: 'ROOT_CAUSE_CLUSTER', data_hygiene: 'DATA_HYGIENE' };
+    const scopedDemands = db.demands.filter((d: any) => (!effDist || d.district_id === effDist) && (!effDept || d.department_id === effDept));
     const items = preset === 'near_10k_5l'
-      ? db.demands.filter((d: any) => d.signature_count >= 5000).map((d: any) => ({ id: d.id, gap_type: 'PETITION_MILESTONE', entity_type: 'DEMAND', entity_id: d.id, priority_score: d.priority_score, why_important: `${d.tracking_id} (${d.signature_count.toLocaleString('en-IN')} sigs) — ${d.title}`, potential_impact: `Tier: ${d.escalation_tier}`, required_action: 'Review 5-Q Dossier and publish bilingual ATR.', confidence_score: 0.99, status: 'OPEN', readiness: d.sla_breached ? 'OVERDUE' : 'READY' }))
-      : map[preset] ? allGaps.filter((g) => g.gap_type === map[preset]) : allGaps;
+      ? scopedDemands.filter((d: any) => d.signature_count >= 5000).map((d: any) => ({ id: d.id, gap_type: 'PETITION_MILESTONE', entity_type: 'DEMAND', entity_id: d.id, priority_score: d.priority_score, why_important: `${d.tracking_id} (${d.signature_count.toLocaleString('en-IN')} sigs) — ${d.title}`, potential_impact: `Tier: ${d.escalation_tier}`, required_action: 'Review 5-Q Dossier and publish bilingual ATR.', confidence_score: 0.99, status: 'OPEN', readiness: d.sla_breached ? 'OVERDUE' : 'READY' }))
+      : map[preset] ? scopedGaps.filter((g) => g.gap_type === map[preset]) : scopedGaps;
+    const breachedCnt = scopedDemands.filter((d: any) => d.sla_breached).length;
+    const reopenedCnt = scopedDemands.filter((d: any) => d.reopen_count > 0).length;
     return {
+      scope: { role, district_id: effDist, department_id: effDept, is_demo: true, aggregate_only: role === 'EXECUTIVE_VIEWER' },
       changed_24h: [
-        { key: 'sla_breached', label_en: '2 SLA Breached', severity: 'critical' },
-        { key: 'near_10k_5l', label_en: '3 Petitions Near/Past 10K–5L', severity: 'amber' },
-        { key: 'fake_closure', label_en: '1 Disputed / Reopened ATR', severity: 'amber' },
-        { key: 'root_cause_clusters', label_en: '2 Root-Cause Clusters', severity: 'info' },
-        { key: 'data_hygiene', label_en: '2 Data Hygiene Flags', severity: 'neutral' },
+        { key: 'sla_breached', label_en: `${breachedCnt} Overdue Items`, severity: 'critical' },
+        { key: 'near_10k_5l', label_en: `${scopedDemands.filter((d: any) => d.signature_count >= 5000).length} Near/Past 10K–5L`, severity: 'amber' },
+        { key: 'fake_closure', label_en: `${reopenedCnt} Disputed / Reopened ATRs`, severity: 'amber' },
+        { key: 'root_cause_clusters', label_en: `${scopedGaps.filter((g) => g.gap_type === 'ROOT_CAUSE_CLUSTER').length} Root-Cause Clusters`, severity: 'info' },
       ],
-      readiness_summary: { pending_input: 4, overdue: 2, ready: 1 },
+      readiness_summary: { pending_input: scopedGaps.filter((g) => g.readiness === 'PENDING_INPUT').length, overdue: breachedCnt, ready: scopedGaps.filter((g) => g.readiness === 'READY').length },
       presets: [
         { id: 'all_critical', label_en: 'Critical (≥65)' },
         { id: 'budget_vs_rating', label_en: 'Budget vs Low Rating' },
         { id: 'coverage_desert', label_en: 'Coverage Deserts' },
         { id: 'fake_closure', label_en: 'Fake Closures / Reopened' },
-        { id: 'sla_breached', label_en: 'SLA Breached' },
+        { id: 'sla_breached', label_en: 'Overdue / SLA' },
         { id: 'root_cause_clusters', label_en: 'Root-Cause Clusters' },
         { id: 'near_10k_5l', label_en: 'Near 10K / 5L Petitions' },
         { id: 'data_hygiene', label_en: 'Data Hygiene' },
@@ -462,7 +491,7 @@ export async function handleOfflineRequest<T>(path: string, options: RequestInit
       q2_exact_gap: dem ? dem.body : `Financial progress (${proj?.financial_progress_pct}%) exceeds physical completion (${proj?.physical_progress_pct}%) while citizen satisfaction is ${proj?.avg_rating}/5.`,
       q3_evidence: db.atrs.filter((a: any) => a.demand_id === entityId).map((a: any) => ({ type: 'ATR', id: a.id, summary: a.summary_en })),
       q4_accountability: {
-        primary_contact: proj?.primary_contact || { position_id: 'POS-NODAL-MAWS-MDU', title_en: 'Nodal Officer, TWAD Water Supply (Madurai)', incumbent_name_en: 'Er. M. Senthil Kumar' },
+        primary_contact: proj?.primary_contact || { position_id: 'NOT_AVAILABLE', title_en: 'Position mapping requires verification', incumbent_name_en: 'NOT_AVAILABLE' },
         field_contact: proj?.field_contact || null,
         active_directives: db.directives,
       },
@@ -473,9 +502,13 @@ export async function handleOfflineRequest<T>(path: string, options: RequestInit
     } as T;
   }
   if (cleanPath === '/cockpit/analytics/district-gaps') {
+    const role = currentUser?.role;
+    const dists = role === 'DISTRICT_COLLECTOR' && currentUser?.district_id
+      ? db.districts.filter((d: any) => d.id === currentUser.district_id)
+      : db.districts;
     return {
       privacy_note: 'Zero citizen PII; counts below 5 suppressed per DPDP Act 2023.',
-      districts: db.districts.map((d: any) => ({
+      districts: dists.map((d: any) => ({
         district_id: d.id, name_en: d.name_en, name_ta: d.name_ta, region: d.region,
         demand_count_display: '<5', raw_open_gaps: d.id === 'TN-MDU' ? 3 : d.id === 'TN-RMD' ? 2 : d.id === 'TN-CBE' ? 1 : 0,
         sla_breached: ['TN-MDU', 'TN-RMD'].includes(d.id) ? 1 : 0,
@@ -484,8 +517,14 @@ export async function handleOfflineRequest<T>(path: string, options: RequestInit
     } as T;
   }
 
-  // Workflow, CMS & AI
-  if (cleanPath === '/workflow/inbox') return { demands: db.demands, directives: db.directives } as T;
+  // Workflow, CMS & AI (Scoped)
+  if (cleanPath === '/workflow/inbox') {
+    const role = currentUser?.role;
+    let dems = [...db.demands];
+    if (role === 'NODAL_OFFICER' && currentUser?.department_id) dems = dems.filter((d: any) => d.department_id === currentUser.department_id);
+    if (role === 'DISTRICT_COLLECTOR' && currentUser?.district_id) dems = dems.filter((d: any) => d.district_id === currentUser.district_id);
+    return { demands: dems, directives: db.directives } as T;
+  }
   if (cleanPath.startsWith('/workflow/demands/') && cleanPath.endsWith('/atr') && method === 'POST') {
     const id = cleanPath.split('/')[3];
     const atr = { id: `ATR-${Date.now()}`, demand_id: id, ...body, citizen_verification_status: 'PENDING', published_at: new Date().toISOString() };

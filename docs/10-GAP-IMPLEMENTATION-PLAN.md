@@ -38,3 +38,20 @@
 1. Labelled bilingual moderation evaluation dataset (`backend/tests/eval/moderation_eval_set.jsonl`) + precision/recall/F1 runner.
 2. 5-Lakh burst endorsement load test script (`backend/tests/load_test_5l.py`).
 3. Governance & ADR Pack (`docs/11-ADR-AND-GOVERNANCE.md`: ADR-001, CERT-In 6h Runbook, DPIA/Fiduciary Matrix, Requirement Traceability Matrix) + updated `docs/09-IMPLEMENTED-FEATURES.md`.
+
+---
+
+## Phase E — Central Policy Engine, Strict Scope Enforcement & Data Hygiene (Spec v3/v4 P0)
+1. **Canonical Role & Capability Policy (`packages/policy/roles.json` + `backend/app/core/policy.py`):** Default-deny capability checks, allowed routes, landing home per persona, redacted fields, and standard `scope` + `meta` response envelopes.
+2. **Eliminate Scope Leaks (Backend + Offline Adapter):** Forbid query-param scope expansion (`DISTRICT_COLLECTOR` locked to own `district_id`; `NODAL_OFFICER` locked to own `department_id`; `LA_SECRETARIAT` restricted to formally referred `>=5L` petitions); fix `offlineAdapter.ts` global data leaks, `sla_breached` predicate (remove `FAKE_CLOSURE` mapping), fabricated contact fallback, and hardcoded PII reveal; add deterministic `resetDemoState()`.
+3. **Persona & Synthetic Data Hygiene:** Separate `CONTENT_ADMIN` (`USR-CADM`) from `DEPT_ADMIN_DPMU` (`USR-DPMU`); replace realistic synthetic phones (`+91-94440-...`) with synthetic masked phones (`+91 00000 0000X`) and mark synthetic G.O.s clearly; remove unconfirmed hardcoded SLA copy.
+
+## Phase F — Capability-Driven Navigation, Role-Aware Workspaces & Structured Dossier UI (Spec v3/v4 P1)
+1. **Frontend Policy, `RouteGuard`, `/forbidden`, `/me` & `ScopeBanner`:** Capability-driven sidebar navigation (`frontend/src/auth/policy.ts`), persona-specific landing route on role switch, `qc.clear()` cache isolation on persona switch, `CONTENT_ADMIN` added to switcher, Demo Reset button, ETH-04 un-ticked consent checkbox by default.
+2. **Role-Aware Workspaces & Structured 5-Q Dossier:** Replace raw `<pre>JSON.stringify</pre>` in `GapDossierPage.tsx` with structured Summary/Status/Evidence/Provenance/Ownership/Audit cards; hide unauthorized publish/ATR/directive buttons per role (`CONTENT_ADMIN` cannot publish; `CITIZEN_REGISTERED` sees disabled endorse button with `"e-KYC required"`).
+3. **Standard Screen States & SLA Honesty:** Reusable `ScopeBanner`, `SLATimer` (`Pending GoTN confirmation (Q-003)`), `AIDraftLabel`, `EmptyState`, `ForbiddenPage`.
+
+## Phase G — AI Scope/Provenance Guardrails, Directive State Machine & Role-Differentiation Tests (Spec v3/v4 P1/P2)
+1. **Scoped AI & Provenance (`backend/app/ai/engine.py`):** Scope RAG/Copilot by `user.district_id`/`department_id`, return structured `claims[]` + `unknowns[]` + `model_disclaimer`, sanitize prompt-injection strings, tag gap findings `TO_BE_VERIFIED` until officer confirms (ETH-15).
+2. **Directive State Machine & Human Approver Gate (`workflow_cms_ai.py`):** Strict Directive transition validation (`409 INVALID_DIRECTIVE_TRANSITION`) and explicit human approver recording on AI-assisted ATRs (ETH-09).
+3. **Role-Differentiation & Scope-Leakage Test Suites:** `test_role_differentiation.py` (query-param scope bypass blocked, Collector(MDU) vs Nodal(MAWS) vs CMO vs LA Secretariat isolation, cross-scope AI denial, prompt-injection resilience) + Vitest role-policy & cache-isolation tests.
