@@ -142,6 +142,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const officialNav = [
     { to: '/official/cockpit', label: t('navCockpit'), icon: AlertTriangle },
     { to: '/official/executive', label: 'Executive Analytics', icon: FolderKanban },
+    { to: '/official/accountability', label: 'Accountability & Field', icon: CheckCircle2 },
     { to: '/official/nodal', label: t('navNodal'), icon: ClipboardCheck },
     { to: '/official/moderation', label: t('navModeration'), icon: ShieldAlert },
     { to: '/official/cms', label: t('navCms'), icon: FileText },

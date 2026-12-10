@@ -163,4 +163,16 @@ export const api = {
   getOutboxEvents: () => request<any[]>('/integration/outbox'),
   replayOutboxEvent: (id: string) => request<any>(`/integration/outbox/${id}/replay`, { method: 'POST' }),
   getModerationDrift: () => request<any>('/ai/moderation/drift-metrics'),
+
+  // Phase C: Accountability Graph, Blockers, Decisions, Data Sources & Field Verification
+  getCrossDeptCases: () => request<any[]>('/workflow/cross-dept-cases'),
+  closeCrossDeptCase: (id: string, closure_evidence_id: string) =>
+    request<any>(`/workflow/cross-dept-cases/${id}/close`, { method: 'PATCH', body: JSON.stringify({ closure_evidence_id }) }),
+  getDecisions: () => request<any[]>('/workflow/decisions'),
+  createDecision: (payload: any) => request<any>('/workflow/decisions', { method: 'POST', body: JSON.stringify(payload) }),
+  getDataSources: () => request<any>('/admin/data-sources'),
+  getFieldVerifications: () => request<any[]>('/workflow/field-verifications'),
+  createFieldVerification: (payload: any) =>
+    request<any>('/workflow/field-verifications', { method: 'POST', body: JSON.stringify(payload) }),
+  getExecutiveBrief: () => request<any>('/analytics/executive-brief'),
 };

@@ -19,6 +19,7 @@ import { DPMUCmsPage } from './pages/official/DPMUCmsPage';
 import { AssemblyQueue } from './pages/official/AssemblyQueue';
 import { ExecutiveAnalyticsPage } from './pages/official/ExecutiveAnalyticsPage';
 import { AdminConsolePage } from './pages/official/AdminConsolePage';
+import { AccountabilityHubPage } from './pages/official/AccountabilityHubPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -52,6 +53,7 @@ export function App() {
             <Route path="/official/cms" element={<DPMUCmsPage />} />
             <Route path="/official/assembly" element={<AssemblyQueue />} />
             <Route path="/official/admin" element={<AdminConsolePage />} />
+            <Route path="/official/accountability" element={<AccountabilityHubPage />} />
           </Routes>
         </AppShell>
       </HashRouter>

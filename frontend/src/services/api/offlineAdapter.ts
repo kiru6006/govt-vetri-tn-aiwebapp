@@ -680,5 +680,60 @@ export async function handleOfflineRequest<T>(path: string, options: RequestInit
     return { total_evaluated: 4, human_reviewed: 1, appeals_overturned: 0, override_rate_pct: 0.0 } as T;
   }
 
+  // Phase C endpoints
+  if (cleanPath === '/workflow/cross-dept-cases') {
+    db.crossDeptCases = db.crossDeptCases || [
+      { id: 'XDC-001', title: 'Avinashi–Neelambur Stormwater Drain & TANGEDCO Utility Shifting Blocker', lead_department_id: 'DEPT-HWY', supporting_dept_ids: ['DEPT-REV', 'DEPT-MAWS'], blocker_summary: '14 HT electric poles require joint clearance before monsoon.', recovery_plan: 'Joint inspection per G.O.(Ms) No. 88.', status: 'OPEN' },
+    ];
+    return db.crossDeptCases as T;
+  }
+  if (cleanPath.includes('/workflow/cross-dept-cases/') && cleanPath.endsWith('/close')) {
+    const id = cleanPath.split('/')[3];
+    db.crossDeptCases = db.crossDeptCases || [];
+    const c = db.crossDeptCases.find((x: any) => x.id === id);
+    if (c) { c.status = 'CLOSED'; c.closure_evidence_id = body.closure_evidence_id; saveDB(db); }
+    return { id, status: 'CLOSED' } as T;
+  }
+  if (cleanPath === '/workflow/decisions' && method === 'GET') {
+    db.decisions = db.decisions || [
+      { id: 'DEC-001', meeting_ref: 'CS-REVIEW-2026-W49', issue: 'Sellur 18LL OHT commissioning lag', decision: 'Complete valve testing and publish commissioning date within 7 days.' },
+    ];
+    return db.decisions as T;
+  }
+  if (cleanPath === '/workflow/decisions' && method === 'POST') {
+    db.decisions = db.decisions || [];
+    const rec = { id: `DEC-${Date.now().toString().slice(-4)}`, ...body };
+    db.decisions.unshift(rec);
+    saveDB(db);
+    return rec as T;
+  }
+  if (cleanPath === '/admin/data-sources') {
+    return {
+      disclaimer: 'Delayed or failed feeds represent data-source health tasks, not departmental delivery allegations.',
+      sources: [
+        { id: 'DS-TWAD', system_name: 'TWAD Water Works MIS', department_id: 'DEPT-MAWS', steward_name: 'DD Statistics, MAWS', frequency: 'DAILY', record_count: 1420, status: 'HEALTHY' },
+        { id: 'DS-HWY', system_name: 'TN Highways Project Tracker', department_id: 'DEPT-HWY', steward_name: 'SE Planning, Highways', frequency: 'WEEKLY', record_count: 840, status: 'DELAYED' },
+        { id: 'DS-SED', system_name: 'EMIS School Lab Inventory', department_id: 'DEPT-SED', steward_name: 'State EMIS Coordinator', frequency: 'MONTHLY', record_count: 0, status: 'FAILED' },
+      ],
+    } as T;
+  }
+  if (cleanPath === '/workflow/field-verifications' && method === 'GET') return (db.fieldVerifs || []) as T;
+  if (cleanPath === '/workflow/field-verifications' && method === 'POST') {
+    db.fieldVerifs = db.fieldVerifs || [];
+    const fv = { id: `FV-${Date.now().toString().slice(-4)}`, ...body, supervisor_status: 'PENDING_REVIEW' };
+    db.fieldVerifs.unshift(fv);
+    saveDB(db);
+    return fv as T;
+  }
+  if (cleanPath === '/analytics/executive-brief') {
+    return {
+      disclaimer: 'Administrative decision-support brief only. Findings indicate variance or data gaps requiring verification — never allegations of misconduct.',
+      top_gaps: [{ id: 'GAP-1', gap_type: 'ROOT_CAUSE_CLUSTER', priority_score: 91, confidence_state: 'CORROBORATED', why_important: '38 Madurai North water demands converge on uncommissioned Sellur OHT.' }],
+      open_cross_dept_blockers: 1,
+      recent_decisions: [{ id: 'DEC-001', meeting_ref: 'CS-REVIEW-2026-W49', decision: 'Complete valve test within 7 days.' }],
+      data_source_health: { healthy: 1, delayed: 1, failed: 1 },
+    } as T;
+  }
+
   return {} as T;
 }
