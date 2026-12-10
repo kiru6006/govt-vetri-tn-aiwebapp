@@ -48,6 +48,8 @@ All engineering, policy, AI, database, API, and UI/UX specifications are authore
 | **05** | [Database Design](docs/05-DATABASE-DESIGN.md) | Complete SQLite DDL (28 tables), PRAGMAs, anti-rot `Position/Person/Assignment` schema, `Dept -> Scheme -> Project -> Asset` hierarchy, deduplicated `Signature` engine, FTS5 bilingual indexes, vector storage, outbox & immutable audit logs, Postgres migration plan. |
 | **06** | [API Specification](docs/06-API-SPECIFICATION.md) | Versioned `/api/v1/*` REST + SSE endpoints for Auth/e-KYC/Role Switcher, Vetri TN Directory, Makkal Arangam Petitions & 10K/5L Signatures, Cross-Platform Linking, Gap Dossiers, Nodal Officer ATR/Directives, AI Copilot, DPMU CMS + CSV/PDF ingestion, Zero-PII Executive Analytics. |
 | **07** | [UI/UX & GIGW 3.0 Design](docs/07-UI-UX-DESIGN.md) | Anti-Dashboard visual & interaction specification, Dual-Workspace `AppShell`, GIGW 3.0 utility bar, WCAG 2.1/2.2 AA compliance, color/typography tokens, 4-breakpoint responsive wireframes, 5-Question Investigation Dossier, Readiness Cockpits, 8 Preset Gap Filters, Bilingual/Voice UX. |
+| **08** | [Stakeholder Demo Guide](docs/08-DEMO-WALKTHROUGH.md) | 5-minute walkthrough script covering GIGW 3.0, Archive Mode, Tanglish AI, live 10K/5L escalations, Anti-Dashboard Cockpit, 5-Q Dossier, and Assembly 5L queue. |
+| **09** | [Implemented Features](docs/09-IMPLEMENTED-FEATURES.md) | Complete inventory of implemented modules, AI problem-solver capabilities, production swap-in boundaries, and test/build verification results. |
 
 ---
 
