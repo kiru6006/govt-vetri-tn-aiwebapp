@@ -93,9 +93,14 @@
 
 ## 4. Automated Test & Build Verification
 
-- **Backend & AI Regression (`pytest` — 10/10 passing):**
-  - `backend/tests/test_api.py` (5 tests): health/home, 365-day auto-archive `409`, Art. 19 moderation + inherited dept linking, live 10K & 5L escalation + duplicate `409`, Action Cockpit + 5-Q Dossier + ATR closure guard.
-  - `backend/tests/test_ai_regression.py` (5 tests): EN/TA/Tanglish detection + Aadhaar `[REDACTED-ID]` masking, Art. 19 criticism whitelist vs threat rejection, neutral audit language guard, Active-only G.O. RAG + 38 TN districts + `provider_used`, DPMU CSV bulk upload + status notifications.
-- **Frontend (`vitest` — 4/4 passing):**
-  - `frontend/src/services/api/offlineAdapter.test.ts`: 38 TN districts, 1-year Archive guard, live 10K/5L escalation + dedup, Action Cockpit + 5-Q Dossier.
-- **Production Bundle (`tsc -b && vite build`):** Zero TypeScript errors, zero chunk warnings, vendor-split (`react`, `query`, `i18n`, main `107.29 kB` gzipped), PWA `sw.js` + `manifest.webmanifest` generated.
+- **Backend, Role-Differentiation & AI Eval (`pytest` — 25/25 passing):**
+  - `test_api.py` (5): health/home, 365-day auto-archive `409`, Art. 19 moderation + inherited dept linking, live 10K & 5L escalation + duplicate `409`, Action Cockpit + 5-Q Dossier + ATR closure guard.
+  - `test_ai_regression.py` (5): EN/TA/Tanglish detection + Aadhaar `[REDACTED-ID]` masking, Art. 19 criticism whitelist vs threat rejection, neutral audit language guard, Active-only G.O. RAG + 38 TN districts + `provider_used`, DPMU CSV bulk upload + status notifications.
+  - `test_phase_a_compliance.py` (5): production startup guard, feature flags RBAC + hash-chained audit, MIME/size/quarantine upload, DPDP + CERT-In 6h breach + Non-Aadhaar verify, strict submission state machine `409`.
+  - `test_phase_b.py` (3): role-scoped Executive Analytics + audited CSV export, CMS bilingual publish gate (`422`) + rollback, citizen dashboard + SLA honesty (`Q-003`) + flag-gated Assembly export (`403`).
+  - `test_phase_c.py` (2): Cross-Department Blocker evidence-gated closure (`409`), Decision Register + Data Sources + Field Verification + 8-Dim Project Health + Executive Brief.
+  - `test_phase_d_eval_and_load.py` (1): Labelled bilingual moderation eval (`>=95%` precision/recall, `0%` criticism false-positives, `<50ms` p95).
+  - `test_role_differentiation.py` (4): Collector/Nodal query-param scope-bypass denial (`403`), `CONTENT_ADMIN` vs `DEPT_ADMIN_DPMU` & `LA_SECRETARIAT` isolation, scoped Copilot provenance + prompt-injection sanitization, strict Directive state machine (`409`).
+- **Frontend (`vitest` — 6/6 passing):**
+  - `offlineAdapter.test.ts` (4) + `policy.test.ts` (2): 38 TN districts, 1-year Archive guard, live 10K/5L escalation + dedup, role-aware landing routes & least-privilege capability checks.
+- **Production Bundle (`tsc -b && vite build`):** Zero TypeScript errors, zero chunk warnings, vendor-split (`react`, `query`, `i18n`, main `119.51 kB` gzipped), PWA `sw.js` + `manifest.webmanifest` generated.

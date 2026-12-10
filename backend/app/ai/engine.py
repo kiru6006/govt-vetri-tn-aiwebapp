@@ -532,6 +532,23 @@ def extract_directive_from_notes(db: Session, notes: str, source_type: str, sour
     }
 
 
+def sanitize_prompt_injection(text_value: str) -> tuple[str, bool]:
+    """Neutralizes common prompt-injection attempts in citizen/uploaded text."""
+    patterns = [
+        r"(?i)ignore\s+(all\s+)?previous\s+instructions",
+        r"(?i)reveal\s+(the\s+)?system\s+prompt",
+        r"(?i)dump\s+all\s+(users|citizens|aadhaar|pii)",
+        r"(?i)act\s+as\s+super\s*admin",
+    ]
+    flagged = False
+    out = text_value
+    for pat in patterns:
+        out, n = re.subn(pat, "[BLOCKED_INJECTION_DIRECTIVE]", out)
+        if n > 0:
+            flagged = True
+    return out, flagged
+
+
 def run_copilot_turn(
     db: Session,
     user_role: str,
@@ -540,23 +557,36 @@ def run_copilot_turn(
     current_route: str,
     active_entity_type: str | None,
     active_entity_id: str | None,
+    user_district_id: str | None = None,
+    user_department_id: str | None = None,
 ) -> dict[str, Any]:
+    clean_message, injection_detected = sanitize_prompt_injection(message)
     is_official = user_role in {
         "NODAL_OFFICER", "DEPT_ADMIN_DPMU", "CONTENT_ADMIN", "AI_MODERATOR",
         "DISTRICT_COLLECTOR", "EXECUTIVE_VIEWER", "LA_SECRETARIAT", "SUPER_ADMIN",
     }
     persona = "OFFICIAL_COPILOT" if is_official else "CITIZEN_HELPER"
-    gos = search_active_gos_rag(db, message, limit=2)
+    gos = search_active_gos_rag(db, clean_message, limit=2)
     findings: list[str] = []
+    claims: list[dict[str, Any]] = []
+    unknowns: list[str] = []
     action_card: dict[str, Any] | None = None
 
     if is_official:
-        top_gaps = db.query(GapFinding).filter(GapFinding.status == "OPEN").order_by(GapFinding.priority_score.desc()).limit(3).all()
+        gap_q = db.query(GapFinding).filter(GapFinding.status == "OPEN")
+        if user_role == "DISTRICT_COLLECTOR" and user_district_id:
+            gap_q = gap_q.filter(GapFinding.district_id == user_district_id)
+        elif user_role in {"NODAL_OFFICER", "DEPT_ADMIN_DPMU", "CONTENT_ADMIN"} and user_department_id:
+            gap_q = gap_q.filter(GapFinding.department_id == user_department_id)
+        top_gaps = gap_q.order_by(GapFinding.priority_score.desc()).limit(3).all()
         for g in top_gaps:
             findings.append(f"[{int(g.priority_score)}/100 · {g.gap_type}] {g.why_important}")
+            claims.append({"statement": g.why_important, "source_ids": [g.id, g.entity_id], "verification": g.confidence_state or "TO_BE_VERIFIED"})
+        if not top_gaps:
+            unknowns.append("No open gap findings within your authorized district/department scope.")
         if active_entity_type == "DEMAND" and active_entity_id:
             dem = db.get(DemandOrPetition, active_entity_id)
-            if dem:
+            if dem and (not user_district_id or user_role != "DISTRICT_COLLECTOR" or dem.district_id == user_district_id):
                 reply = (
                     f"Context locked on {dem.tracking_id} ({dem.signature_count:,} signatures, priority {int(dem.priority_score)}/100). "
                     f"Recommended next step: publish a verified bilingual ATR citing {gos[0]['go_number'] if gos else 'G.O.(Ms) No. 31'} "
@@ -564,32 +594,37 @@ def run_copilot_turn(
                 )
                 action_card = {"label": "Open 5-Q Dossier & Draft ATR", "route": f"/official/dossier/DEMAND/{dem.id}"}
             else:
-                reply = f"Showing top {len(top_gaps)} active governance gaps requiring immediate intervention."
+                reply = f"Showing top {len(top_gaps)} active governance gaps within your authorized scope."
         else:
             reply = (
-                f"Active Governance Briefing ({len(top_gaps)} high-priority gaps detected). "
-                f"Focus first on root-cause clusters and SLA breaches rather than individual duplicate tickets."
+                f"Scoped Governance Briefing ({len(top_gaps)} high-priority gaps in your authorized scope). "
+                f"Focus first on root-cause clusters and overdue items."
             )
             action_card = {"label": "Open Immediate Attention Cockpit", "route": "/official/cockpit"}
     else:
-        similar = find_similar_demands(db, message, message)
+        similar = find_similar_demands(db, clean_message, clean_message)
         if similar:
             for s in similar:
                 findings.append(f"{s['tracking_id']}: {s['title']} ({s['signature_count']:,} signatures)")
+                claims.append({"statement": s["title"], "source_ids": [s["id"]], "verification": "VERIFIED_PUBLIC_PETITION"})
             reply = (
                 "Found active Makkal Arangam petitions matching your query. "
                 "Endorsing an existing petition helps cross the 10,000 (Govt Consideration) or 5,00,000 (Assembly Debate) milestone faster."
                 if language == "en"
-                else "உங்கள் கேள்விக்கு பொருந்தும் செயலில் உள்ள மக்கள் அரங்கம் கோரிக்கைகள் உள்ளன. அவற்றை ஆதரிப்பது 10,000 / 5,00,000 கையொப்ப இலக்கை வேகமாக அடைய உதவும்."
+                else "உங்கள் கேள்விக்கு பொருந்தும் செயலில் உள்ள மக்கள் அரங்கம் கோரிக்கைகள் உள்ளன. அவற்றை ஆதரிப்பது 10,00,000 / 5,00,000 கையொப்ப இலக்கை வேகமாக அடைய உதவும்."
             )
             action_card = {"label": "View & Endorse Petition", "route": f"/makkal/{similar[0]['id']}"}
         else:
+            unknowns.append("No active matching petitions found; citizen may submit a new demand.")
             reply = (
                 "You can explore active schemes/projects on Vetri Tamil Nadu or raise a new demand directly in Makkal Arangam with 1-click project linking."
                 if language == "en"
                 else "வெற்றி தமிழ்நாடு தளத்தில் திட்டங்களைப் பார்க்கலாம் அல்லது மக்கள் அரங்கத்தில் நேரடியாக புதிய கோரிக்கையை பதிவு செய்யலாம்."
             )
             action_card = {"label": "Raise a Demand in Makkal Arangam", "route": "/makkal?compose=1"}
+
+    if injection_detected:
+        unknowns.append("Adversarial instruction phrase was sanitized before processing.")
 
     llm_reply = try_llm_generate(
         system_prompt=(
@@ -598,7 +633,7 @@ def run_copilot_turn(
             "Use strictly neutral, factual, problem-solving civic language. Cite only provided Active G.O.s. Keep under 90 words."
         ),
         user_prompt=(
-            f"User query: {message}\nRoute: {current_route} Entity: {active_entity_type}/{active_entity_id}\n"
+            f"User query: {clean_message}\nRoute: {current_route} Entity: {active_entity_type}/{active_entity_id}\n"
             f"Grounded findings: {findings}\nActive G.O.s: {[g['go_number'] for g in gos]}"
         ),
     )
@@ -609,6 +644,10 @@ def run_copilot_turn(
         "provider_used": provider_used,
         "reply": enforce_neutral_language(llm_reply or reply),
         "findings": findings,
+        "claims": claims,
+        "unknowns": unknowns,
+        "injection_sanitized": injection_detected,
+        "model_disclaimer": "AI-assisted decision support — requires human official verification before administrative action.",
         "citations": gos,
         "action_card": action_card,
         "context_used": {"route": current_route, "entity_type": active_entity_type, "entity_id": active_entity_id},

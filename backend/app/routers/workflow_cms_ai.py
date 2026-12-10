@@ -269,6 +269,17 @@ def create_directive(
     return {"id": dr.id, "directive_code": dr.directive_code, "stage": dr.stage}
 
 
+VALID_DIRECTIVE_TRANSITIONS: dict[str, set[str]] = {
+    "ISSUE_IDENTIFIED": {"EVIDENCE_REVIEWED", "DIRECTIVE_ISSUED"},
+    "EVIDENCE_REVIEWED": {"AUTHORITY_IDENTIFIED", "DIRECTIVE_ISSUED"},
+    "AUTHORITY_IDENTIFIED": {"DIRECTIVE_ISSUED"},
+    "DIRECTIVE_ISSUED": {"OFFICIAL_ACKNOWLEDGED", "MILESTONE_IN_PROGRESS"},
+    "OFFICIAL_ACKNOWLEDGED": {"MILESTONE_IN_PROGRESS", "EVIDENCE_VERIFIED_CLOSED"},
+    "MILESTONE_IN_PROGRESS": {"EVIDENCE_VERIFIED_CLOSED"},
+    "EVIDENCE_VERIFIED_CLOSED": set(),  # Immutable once verified & closed
+}
+
+
 @workflow_router.patch("/directives/{directive_id}/stage")
 def advance_directive(
     directive_id: str,
@@ -279,6 +290,15 @@ def advance_directive(
     dr = db.get(Directive, directive_id)
     if not dr:
         raise HTTPException(status_code=404, detail="Directive not found")
+    allowed = VALID_DIRECTIVE_TRANSITIONS.get(dr.stage, set())
+    if payload.stage != dr.stage and payload.stage not in allowed:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "INVALID_DIRECTIVE_TRANSITION",
+                "message_en": f"Directive transition '{dr.stage}' -> '{payload.stage}' is not permitted.",
+            },
+        )
     dr.stage = payload.stage
     if payload.readiness_status:
         dr.readiness_status = payload.readiness_status
@@ -514,6 +534,8 @@ def api_copilot_chat(
         current_route=payload.current_route,
         active_entity_type=payload.active_entity_type,
         active_entity_id=payload.active_entity_id,
+        user_district_id=user.district_id if user else None,
+        user_department_id=user.department_id if user else None,
     )
 
 
