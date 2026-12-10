@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, BookPlus, RefreshCw } from 'lucide-react';
 import { api } from '../../services/api/client';
 import { useAuthStore, useToastStore } from '../../store/useAppStore';
+import { can } from '../../auth/policy';
+import { ScopeBanner } from '../../components/common/RoleGuardsAndBanners';
 
 export const DPMUCmsPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -49,6 +51,12 @@ export const DPMUCmsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <ScopeBanner />
+      {!can(user, 'cms:publish') && (
+        <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-[#92400E] text-xs font-semibold">
+          Draft-Only Mode ({user.role}): Publishing project statuses and G.O.s requires DPMU Admin approval.
+        </div>
+      )}
       <div>
         <h1 className="text-xl font-bold text-slate-900">DPMU Content Manager &amp; Autonomous Data Hygiene</h1>
         <p className="text-xs text-slate-600">
@@ -88,21 +96,23 @@ export const DPMUCmsPage: React.FC = () => {
                 <div className="font-bold text-slate-900">{p.id} · {p.title_en}</div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-slate-500">Current: <strong>{p.status}</strong></span>
-                  <div className="flex gap-1.5">
-                    {['ONGOING', 'COMPLETED', 'ARCHIVED'].map((st) => (
-                      <button
-                        key={st}
-                        type="button"
-                        disabled={p.status === st}
-                        onClick={() => handleStatusUpdate(p.id, st)}
-                        className={`px-2 py-1 rounded text-[11px] font-semibold ${
-                          p.status === st ? 'bg-slate-200 text-slate-500' : 'bg-[#0B3D91] text-white hover:bg-blue-900'
-                        }`}
-                      >
-                        Set {st}
-                      </button>
-                    ))}
-                  </div>
+                  {can(user, 'cms:publish') && (
+                    <div className="flex gap-1.5">
+                      {['ONGOING', 'COMPLETED', 'ARCHIVED'].map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          disabled={p.status === st}
+                          onClick={() => handleStatusUpdate(p.id, st)}
+                          className={`px-2 py-1 rounded text-[11px] font-semibold ${
+                            p.status === st ? 'bg-slate-200 text-slate-500' : 'bg-[#0B3D91] text-white hover:bg-blue-900'
+                          }`}
+                        >
+                          Set {st}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

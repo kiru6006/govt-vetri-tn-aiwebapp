@@ -92,7 +92,7 @@ export const DepartmentsKYG: React.FC = () => {
                 {microsite.services.map((sv: any) => (
                   <div key={sv.id} className="p-3 rounded-xl border border-slate-200 text-xs">
                     <div className="font-semibold text-slate-900">{lang === 'ta' ? sv.title_ta : sv.title_en}</div>
-                    <div className="text-[11px] text-emerald-700 font-semibold mt-1">Statutory SLA: {sv.sla_days} Days</div>
+                    <div className="text-[11px] text-[#92400E] font-semibold mt-1">SLA pending GoTN confirmation (Q-003)</div>
                   </div>
                 ))}
               </div>

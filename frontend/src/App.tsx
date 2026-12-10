@@ -11,6 +11,8 @@ import { DepartmentsKYG } from './pages/public/DepartmentsKYG';
 import { PrivacyRightsPage } from './pages/public/PrivacyRightsPage';
 import { CitizenDashboardPage } from './pages/public/CitizenDashboardPage';
 import { PublicDirectoriesPage } from './pages/public/PublicDirectoriesPage';
+import { ForbiddenPage } from './pages/public/ForbiddenPage';
+import { RouteGuard } from './components/common/RoleGuardsAndBanners';
 import { ActionCockpit } from './pages/official/ActionCockpit';
 import { GapDossierPage } from './pages/official/GapDossierPage';
 import { NodalWorkspace } from './pages/official/NodalWorkspace';
@@ -41,19 +43,21 @@ export function App() {
             <Route path="/makkal/:id" element={<PetitionDetail />} />
             <Route path="/departments" element={<DepartmentsKYG />} />
             <Route path="/directories" element={<PublicDirectoriesPage />} />
-            <Route path="/citizen/dashboard" element={<CitizenDashboardPage />} />
+            <Route path="/forbidden" element={<ForbiddenPage />} />
             <Route path="/privacy-rights" element={<PrivacyRightsPage />} />
+            <Route path="/citizen/dashboard" element={<RouteGuard capability="citizen:dashboard"><CitizenDashboardPage /></RouteGuard>} />
+            <Route path="/me" element={<RouteGuard capability="citizen:dashboard"><CitizenDashboardPage /></RouteGuard>} />
 
-            {/* Official Action Cockpit Workspace */}
-            <Route path="/official/cockpit" element={<ActionCockpit />} />
-            <Route path="/official/executive" element={<ExecutiveAnalyticsPage />} />
-            <Route path="/official/dossier/:entityType/:entityId" element={<GapDossierPage />} />
-            <Route path="/official/nodal" element={<NodalWorkspace />} />
-            <Route path="/official/moderation" element={<ModerationDesk />} />
-            <Route path="/official/cms" element={<DPMUCmsPage />} />
-            <Route path="/official/assembly" element={<AssemblyQueue />} />
-            <Route path="/official/admin" element={<AdminConsolePage />} />
-            <Route path="/official/accountability" element={<AccountabilityHubPage />} />
+            {/* Official Action Cockpit Workspace (Capability Route-Guarded) */}
+            <Route path="/official/cockpit" element={<RouteGuard capability="cockpit:read"><ActionCockpit /></RouteGuard>} />
+            <Route path="/official/executive" element={<RouteGuard capability="analytics:read"><ExecutiveAnalyticsPage /></RouteGuard>} />
+            <Route path="/official/dossier/:entityType/:entityId" element={<RouteGuard capability="dossier:read"><GapDossierPage /></RouteGuard>} />
+            <Route path="/official/nodal" element={<RouteGuard capability="nodal:inbox"><NodalWorkspace /></RouteGuard>} />
+            <Route path="/official/moderation" element={<RouteGuard capability="moderation:read"><ModerationDesk /></RouteGuard>} />
+            <Route path="/official/cms" element={<RouteGuard capability="cms:read"><DPMUCmsPage /></RouteGuard>} />
+            <Route path="/official/assembly" element={<RouteGuard capability="assembly:read"><AssemblyQueue /></RouteGuard>} />
+            <Route path="/official/admin" element={<RouteGuard capability="audit:read"><AdminConsolePage /></RouteGuard>} />
+            <Route path="/official/accountability" element={<RouteGuard capability="field:verify"><AccountabilityHubPage /></RouteGuard>} />
           </Routes>
         </AppShell>
       </HashRouter>

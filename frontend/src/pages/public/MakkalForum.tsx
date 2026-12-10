@@ -378,11 +378,13 @@ export const MakkalForum: React.FC = () => {
               </Link>
               <button
                 type="button"
-                disabled={d.has_signed}
+                disabled={d.has_signed || (Boolean(user) && !user?.is_kyc_verified)}
                 onClick={() => handleSign(d.id)}
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold min-h-[40px] ${
                   d.has_signed
-                    ? 'bg-emerald-100 text-emerald-900 cursor-default'
+                    ? 'bg-emerald-100 text-[#166534] cursor-default'
+                    : user && !user.is_kyc_verified
+                    ? 'bg-slate-200 text-slate-600 cursor-not-allowed'
                     : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
                 }`}
               >
@@ -390,6 +392,8 @@ export const MakkalForum: React.FC = () => {
                   <>
                     <CheckCircle2 className="w-4 h-4" /> Endorsed (Verified)
                   </>
+                ) : user && !user.is_kyc_verified ? (
+                  <>e-KYC Required to Endorse</>
                 ) : (
                   <>
                     <ThumbsUp className="w-4 h-4" /> Endorse / Sign Petition

@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { useA11yStore, useAuthStore, useCopilotStore, useToastStore } from '../../store/useAppStore';
 import { api } from '../../services/api/client';
+import { resetDemoState } from '../../services/api/offlineAdapter';
+import { can, getLandingRoute } from '../../auth/policy';
 import { FloatingVetriCopilot } from '../ai/FloatingVetriCopilot';
 
 const DEMO_ROLES = [
@@ -35,6 +37,7 @@ const DEMO_ROLES = [
   { id: 'DISTRICT_COLLECTOR', label: 'District Collector (Madurai)' },
   { id: 'EXECUTIVE_VIEWER', label: 'CMO / Executive Viewer' },
   { id: 'AI_MODERATOR', label: 'AI Moderator (HITL)' },
+  { id: 'CONTENT_ADMIN', label: 'Content Admin (Draft Only)' },
   { id: 'DEPT_ADMIN_DPMU', label: 'DPMU CMS Admin' },
   { id: 'LA_SECRETARIAT', label: 'Assembly Secretariat (5L)' },
   { id: 'SUPER_ADMIN', label: 'Super Admin (TNeGA)' },
@@ -52,10 +55,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { setOpen: setCopilotOpen } = useCopilotStore();
 
   const [notifOpen, setNotifOpen] = useState(false);
-  const [mobile, setMobile] = useState('9840019012');
+  const [mobile, setMobile] = useState('9000000001');
   const [otp, setOtp] = useState('123456');
   const [fullName, setFullName] = useState('Karthik Velu');
-  const [consent, setConsent] = useState(true);
+  const [consent, setConsent] = useState(false); // ETH-04: Never pre-tick consent
   const [otpSent, setOtpSent] = useState(false);
   const [vid, setVid] = useState('9840123456789012');
 
@@ -83,17 +86,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const handleRoleSwitch = async (role: string) => {
     try {
       const res = await api.demoSwitch(role);
+      // Clear React Query cache completely on persona switch (zero cross-persona cache leak)
+      qc.clear();
       setSession(res.access_token || null, res.user || null);
-      qc.invalidateQueries();
       push(`Switched active role to ${role}`, 'success');
-      if (res.user?.is_official && !location.pathname.startsWith('/official')) {
-        navigate('/official/cockpit');
-      } else if (!res.user?.is_official && location.pathname.startsWith('/official')) {
-        navigate('/');
-      }
+      navigate(getLandingRoute(res.user?.role || 'ANONYMOUS'));
     } catch (e: any) {
       push(e.message, 'error');
     }
+  };
+
+  const handleResetDemo = () => {
+    resetDemoState();
+    qc.clear();
+    push('Demo fixtures reset to clean initial state.', 'info');
   };
 
   const handleRequestOtp = async () => {
@@ -139,16 +145,17 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     { to: '/citizen/dashboard', label: 'My Dashboard', icon: UserCheck },
   ];
 
-  const officialNav = [
-    { to: '/official/cockpit', label: t('navCockpit'), icon: AlertTriangle },
-    { to: '/official/executive', label: 'Executive Analytics', icon: FolderKanban },
-    { to: '/official/accountability', label: 'Accountability & Field', icon: CheckCircle2 },
-    { to: '/official/nodal', label: t('navNodal'), icon: ClipboardCheck },
-    { to: '/official/moderation', label: t('navModeration'), icon: ShieldAlert },
-    { to: '/official/cms', label: t('navCms'), icon: FileText },
-    { to: '/official/assembly', label: t('navAssembly'), icon: Scale },
-    { to: '/official/admin', label: 'Governance & Audit', icon: ShieldCheck },
+  const officialNavAll = [
+    { to: '/official/cockpit', label: t('navCockpit'), icon: AlertTriangle, cap: 'cockpit:read' },
+    { to: '/official/executive', label: 'Executive Analytics', icon: FolderKanban, cap: 'analytics:read' },
+    { to: '/official/accountability', label: 'Accountability & Field', icon: CheckCircle2, cap: 'field:verify' },
+    { to: '/official/nodal', label: t('navNodal'), icon: ClipboardCheck, cap: 'nodal:inbox' },
+    { to: '/official/moderation', label: t('navModeration'), icon: ShieldAlert, cap: 'moderation:read' },
+    { to: '/official/cms', label: t('navCms'), icon: FileText, cap: 'cms:read' },
+    { to: '/official/assembly', label: t('navAssembly'), icon: Scale, cap: 'assembly:read' },
+    { to: '/official/admin', label: 'Governance & Audit', icon: ShieldCheck, cap: 'audit:read' },
   ];
+  const officialNav = officialNavAll.filter((item) => can(user, item.cap));
 
   const activeNav = isOfficialRoute && isOfficialUser ? officialNav : publicNav;
 
@@ -215,23 +222,32 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               {lang === 'en' ? 'தமிழ்' : 'English'}
             </button>
 
-            {/* Demo Role Switcher (Hidden in Production) */}
+            {/* Demo Role Switcher & Reset (Hidden in Production) */}
             {import.meta.env.VITE_APP_ENV !== 'production' && (
-              <label className="inline-flex items-center gap-1">
-                <span className="sr-only">Switch Demo Role</span>
-                <select
-                  aria-label="Demo Role Switcher"
-                  value={user?.role || 'ANONYMOUS'}
-                  onChange={(e) => handleRoleSwitch(e.target.value)}
-                  className="bg-slate-800 text-amber-300 border border-slate-600 rounded px-2 py-0.5 text-xs font-medium max-w-[175px]"
+              <>
+                <label className="inline-flex items-center gap-1">
+                  <span className="sr-only">Switch Demo Role</span>
+                  <select
+                    aria-label="Demo Role Switcher"
+                    value={user?.role || 'ANONYMOUS'}
+                    onChange={(e) => handleRoleSwitch(e.target.value)}
+                    className="bg-slate-800 text-amber-300 border border-slate-600 rounded px-2 py-0.5 text-xs font-medium max-w-[175px]"
+                  >
+                    {DEMO_ROLES.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        Role: {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={handleResetDemo}
+                  className="px-2 py-0.5 rounded border border-slate-600 hover:bg-slate-700 text-[11px] text-slate-200"
                 >
-                  {DEMO_ROLES.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      Role: {r.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  Reset Demo
+                </button>
+              </>
             )}
           </div>
         </div>

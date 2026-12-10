@@ -3,10 +3,13 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, CheckCircle2, FileCheck, Phone, Send, Sparkles } from 'lucide-react';
 import { api } from '../../services/api/client';
-import { useCopilotStore, useToastStore } from '../../store/useAppStore';
+import { useAuthStore, useCopilotStore, useToastStore } from '../../store/useAppStore';
+import { can } from '../../auth/policy';
+import { AIDraftLabel, ScopeBanner } from '../../components/common/RoleGuardsAndBanners';
 
 export const GapDossierPage: React.FC = () => {
   const { entityType, entityId } = useParams<{ entityType: string; entityId: string }>();
+  const { user } = useAuthStore();
   const { push } = useToastStore();
   const { setContext } = useCopilotStore();
   const qc = useQueryClient();
@@ -110,6 +113,7 @@ export const GapDossierPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
+      <ScopeBanner />
       <div className="flex items-center justify-between text-xs">
         <Link to="/official/cockpit" className="text-[#0B3D91] font-semibold hover:underline">
           ← Back to Action Cockpit
@@ -120,12 +124,19 @@ export const GapDossierPage: React.FC = () => {
       <h1 className="text-xl font-bold text-slate-900">{dossier.title}</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Q1 */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+        {/* Q1 Structured Key-Value Grid (Zero Raw JSON) */}
+        <section className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
           <div className="text-xs font-bold uppercase text-[#0B3D91]">Q1 · What Is the Verified Status &amp; History?</div>
-          <pre className="text-xs bg-slate-50 border border-slate-100 rounded-xl p-3 overflow-x-auto text-slate-800 whitespace-pre-wrap">
-            {JSON.stringify(dossier.q1_verified_status, null, 2)}
-          </pre>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            {Object.entries(dossier.q1_verified_status || {}).map(([k, v]) => (
+              <div key={k} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">{k.replaceAll('_', ' ')}</div>
+                <div className="font-bold text-slate-900 mt-0.5 break-words">
+                  {typeof v === 'object' && v !== null ? ((v as any).title_en || (v as any).id || 'Linked') : String(v ?? 'Not Available')}
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* Q2 */}
@@ -165,13 +176,15 @@ export const GapDossierPage: React.FC = () => {
                   <div className="font-bold text-slate-900">{c.title_en}</div>
                   <div className="text-slate-600">{c.incumbent_name_en}</div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleRevealPii(c.position_id)}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-semibold inline-flex items-center gap-1 shrink-0"
-                >
-                  <Phone className="w-3 h-3" /> Reveal CUG (Audited)
-                </button>
+                {can(user, 'pii:reveal') && c.position_id !== 'NOT_AVAILABLE' && (
+                  <button
+                    type="button"
+                    onClick={() => handleRevealPii(c.position_id)}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-semibold inline-flex items-center gap-1 shrink-0"
+                  >
+                    <Phone className="w-3 h-3" /> Reveal CUG (Audited)
+                  </button>
+                )}
               </div>
             ))}
           {dossier.q4_accountability.active_directives.length > 0 && (
@@ -205,13 +218,14 @@ export const GapDossierPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* ATR Publisher (for DEMAND) */}
-          {entityType === 'DEMAND' && (
+          {/* ATR Publisher (Capability-Gated: Nodal Officer / Super Admin) */}
+          {entityType === 'DEMAND' && can(user, 'atr:publish') && (
             <form onSubmit={handlePublishAtr} className="space-y-2.5 p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-bold text-sm text-slate-900 inline-flex items-center gap-1.5">
-                  <FileCheck className="w-4 h-4 text-emerald-700" /> Publish Official Bilingual ATR
+                  <FileCheck className="w-4 h-4 text-[#166534]" /> Publish Official Bilingual ATR
                 </h3>
+                {aiAssisted && <AIDraftLabel />}
                 <button
                   type="button"
                   onClick={handleAiDraftAtr}
@@ -250,8 +264,9 @@ export const GapDossierPage: React.FC = () => {
             </form>
           )}
 
-          {/* Chat-to-Directive Extractor */}
-          <div className="space-y-2.5 p-4 rounded-xl bg-slate-50 border border-slate-200">
+          {/* Chat-to-Directive Extractor (Capability-Gated: Collector / CMO / Super Admin) */}
+          {can(user, 'directive:issue') && (
+            <div className="space-y-2.5 p-4 rounded-xl bg-slate-50 border border-slate-200">
             <h3 className="font-bold text-sm text-slate-900">Mint Official Directive (DIR-2026-XXXX)</h3>
             <textarea
               rows={3}
@@ -282,7 +297,8 @@ export const GapDossierPage: React.FC = () => {
                 </button>
               </div>
             )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
     </div>
