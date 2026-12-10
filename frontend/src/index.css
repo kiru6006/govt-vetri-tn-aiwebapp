@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --tn-blue: #0b3d91;
+  --tn-blue-dark: #072a66;
+  --tn-amber: #d97706;
+  --font-scale: 1;
+}
+
+html {
+  font-family: "Noto Sans", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
+  font-size: calc(16px * var(--font-scale));
+}
+
+body {
+  line-height: 1.6;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* GIGW 3.0 High Contrast Mode (WCAG AAA >= 7:1) */
+html.high-contrast,
+html.high-contrast body {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+html.high-contrast a,
+html.high-contrast button {
+  border-color: #ffd700 !important;
+}
+
+html.high-contrast .bg-white,
+html.high-contrast .bg-slate-50,
+html.high-contrast .bg-slate-100,
+html.high-contrast .bg-blue-50,
+html.high-contrast .bg-amber-50,
+html.high-contrast .bg-emerald-50,
+html.high-contrast .bg-red-50 {
+  background-color: #0a0a0a !important;
+  color: #ffffff !important;
+  border-color: #ffd700 !important;
+}
+
+html.high-contrast .text-slate-500,
+html.high-contrast .text-slate-600,
+html.high-contrast .text-slate-700,
+html.high-contrast .text-slate-800,
+html.high-contrast .text-slate-900 {
+  color: #ffffff !important;
+}
+
+/* Keyboard focus visibility */
+*:focus-visible {
+  outline: 2px solid #0b3d91;
+  outline-offset: 2px;
+}
+
+html.high-contrast *:focus-visible {
+  outline: 3px solid #ffd700;
+}

@@ -1,0 +1,6 @@
+pyproject.toml
+vetri_tn_backend.egg-info/PKG-INFO
+vetri_tn_backend.egg-info/SOURCES.txt
+vetri_tn_backend.egg-info/dependency_links.txt
+vetri_tn_backend.egg-info/requires.txt
+vetri_tn_backend.egg-info/top_level.txt
