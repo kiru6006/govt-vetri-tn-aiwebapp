@@ -8,7 +8,7 @@ from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
 from app.core.middleware import SecurityAndRequestIdMiddleware
 from app.models import entities  # noqa: F401
-from app.routers import auth, cockpit, compliance_admin, linking, makkal, vetri
+from app.routers import auth, cockpit, compliance_admin, linking, makkal, phase_b_analytics_admin, vetri
 from app.routers.workflow_cms_ai import ai_router, cms_router, workflow_router
 from app.seeds.seed_data import seed_all
 
@@ -51,6 +51,7 @@ app.include_router(workflow_router, prefix=settings.api_prefix)
 app.include_router(cms_router, prefix=settings.api_prefix)
 app.include_router(ai_router, prefix=settings.api_prefix)
 app.include_router(compliance_admin.router, prefix=settings.api_prefix)
+app.include_router(phase_b_analytics_admin.router, prefix=settings.api_prefix)
 
 
 @app.get("/health")

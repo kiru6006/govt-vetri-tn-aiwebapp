@@ -9,12 +9,16 @@ import { MakkalForum } from './pages/public/MakkalForum';
 import { PetitionDetail } from './pages/public/PetitionDetail';
 import { DepartmentsKYG } from './pages/public/DepartmentsKYG';
 import { PrivacyRightsPage } from './pages/public/PrivacyRightsPage';
+import { CitizenDashboardPage } from './pages/public/CitizenDashboardPage';
+import { PublicDirectoriesPage } from './pages/public/PublicDirectoriesPage';
 import { ActionCockpit } from './pages/official/ActionCockpit';
 import { GapDossierPage } from './pages/official/GapDossierPage';
 import { NodalWorkspace } from './pages/official/NodalWorkspace';
 import { ModerationDesk } from './pages/official/ModerationDesk';
 import { DPMUCmsPage } from './pages/official/DPMUCmsPage';
 import { AssemblyQueue } from './pages/official/AssemblyQueue';
+import { ExecutiveAnalyticsPage } from './pages/official/ExecutiveAnalyticsPage';
+import { AdminConsolePage } from './pages/official/AdminConsolePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,15 +39,19 @@ export function App() {
             <Route path="/makkal" element={<MakkalForum />} />
             <Route path="/makkal/:id" element={<PetitionDetail />} />
             <Route path="/departments" element={<DepartmentsKYG />} />
+            <Route path="/directories" element={<PublicDirectoriesPage />} />
+            <Route path="/citizen/dashboard" element={<CitizenDashboardPage />} />
             <Route path="/privacy-rights" element={<PrivacyRightsPage />} />
 
             {/* Official Action Cockpit Workspace */}
             <Route path="/official/cockpit" element={<ActionCockpit />} />
+            <Route path="/official/executive" element={<ExecutiveAnalyticsPage />} />
             <Route path="/official/dossier/:entityType/:entityId" element={<GapDossierPage />} />
             <Route path="/official/nodal" element={<NodalWorkspace />} />
             <Route path="/official/moderation" element={<ModerationDesk />} />
             <Route path="/official/cms" element={<DPMUCmsPage />} />
             <Route path="/official/assembly" element={<AssemblyQueue />} />
+            <Route path="/official/admin" element={<AdminConsolePage />} />
           </Routes>
         </AppShell>
       </HashRouter>

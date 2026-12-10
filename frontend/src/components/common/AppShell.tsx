@@ -135,14 +135,18 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     { to: '/vetri', label: t('navVetri'), icon: FolderKanban },
     { to: '/makkal', label: t('navMakkal'), icon: MessageSquarePlus },
     { to: '/departments', label: t('navDepts'), icon: Building2 },
+    { to: '/directories', label: 'Directories & Legal', icon: FileText },
+    { to: '/citizen/dashboard', label: 'My Dashboard', icon: UserCheck },
   ];
 
   const officialNav = [
     { to: '/official/cockpit', label: t('navCockpit'), icon: AlertTriangle },
+    { to: '/official/executive', label: 'Executive Analytics', icon: FolderKanban },
     { to: '/official/nodal', label: t('navNodal'), icon: ClipboardCheck },
     { to: '/official/moderation', label: t('navModeration'), icon: ShieldAlert },
     { to: '/official/cms', label: t('navCms'), icon: FileText },
     { to: '/official/assembly', label: t('navAssembly'), icon: Scale },
+    { to: '/official/admin', label: 'Governance & Audit', icon: ShieldCheck },
   ];
 
   const activeNav = isOfficialRoute && isOfficialUser ? officialNav : publicNav;

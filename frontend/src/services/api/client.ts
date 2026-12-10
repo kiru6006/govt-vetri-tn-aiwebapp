@@ -151,4 +151,16 @@ export const api = {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => Boolean(v))).toString();
     return request<any[]>(`/admin/audit-logs${qs ? `?${qs}` : ''}`);
   },
+
+  // Phase B: Executive Analytics, Citizen Dashboard, Public Directories, Outbox & Drift
+  getExecutiveAnalytics: () => request<any>('/analytics/executive'),
+  getCitizenDashboard: () => request<any>('/makkal/me/dashboard'),
+  getNotifPrefs: () => request<any>('/auth/preferences'),
+  updateNotifPrefs: (payload: { in_app: boolean; sms: boolean; email: boolean; whatsapp: boolean }) =>
+    request<any>('/auth/preferences', { method: 'PUT', body: JSON.stringify(payload) }),
+  getAssets: () => request<any[]>('/vetri/assets'),
+  getServices: () => request<any[]>('/vetri/services'),
+  getOutboxEvents: () => request<any[]>('/integration/outbox'),
+  replayOutboxEvent: (id: string) => request<any>(`/integration/outbox/${id}/replay`, { method: 'POST' }),
+  getModerationDrift: () => request<any>('/ai/moderation/drift-metrics'),
 };

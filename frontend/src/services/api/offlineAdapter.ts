@@ -632,5 +632,53 @@ export async function handleOfflineRequest<T>(path: string, options: RequestInit
     return [{ id: 'AUD-DEMO-1', actor_role: 'SUPER_ADMIN', action: 'SYSTEM_BOOT', entity_type: 'PLATFORM', entity_id: 'VETRI-TN', entry_hash: 'sha256:verified', created_at: new Date().toISOString() }] as T;
   }
 
+  // Phase B endpoints
+  if (cleanPath === '/analytics/executive') {
+    return {
+      scope_role: currentUser?.role || 'EXECUTIVE_VIEWER',
+      sla_confirmed: false,
+      sla_note: 'SLA not confirmed (Q-003) — showing indicative operational breach counts only.',
+      kpis: { active_demands: db.demands.length, sla_breached: 2, tier1_10k_petitions: 2, tier2_5l_petitions: 1, published_atrs: db.atrs.length, open_critical_gaps: 5 },
+      sentiment_aggregate: { positive: 1, neutral: 0, negative: 1 },
+      metrics_dictionary: [
+        { id: 'AN-001', name: 'Total Active Demands', formula: 'COUNT(approved demands)', owner: 'Mudhalvarin Mugavari' },
+        { id: 'AN-002', name: '10K Tier-1 Petitions', formula: 'COUNT(signatures >= 10000)', owner: 'Mudhalvarin Mugavari' },
+        { id: 'AN-003', name: '5L Assembly Petitions', formula: 'COUNT(signatures >= 500000)', owner: 'Legislative Assembly Secretariat' },
+      ],
+    } as T;
+  }
+  if (cleanPath === '/makkal/me/dashboard') {
+    return {
+      user_name: currentUser?.full_name || 'Citizen',
+      role: currentUser?.role,
+      is_kyc_verified: Boolean(currentUser?.is_kyc_verified),
+      counts: { submitted: 2, endorsed: 1, unread_notifications: db.notifications.length },
+      my_demands: db.demands.slice(0, 2),
+      endorsed_petitions: db.demands.slice(0, 1),
+    } as T;
+  }
+  if (cleanPath === '/auth/preferences') {
+    return (method === 'PUT' ? { saved: true, ...body } : { in_app: true, sms: true, email: false, whatsapp: false }) as T;
+  }
+  if (cleanPath === '/vetri/assets') {
+    return db.projects.flatMap((p: any) => (p.assets || []).map((a: any) => ({ ...a, project_id: p.id }))) as T;
+  }
+  if (cleanPath === '/vetri/services') {
+    return [
+      { id: 'SRV-001', department_id: 'DEPT-MAWS', title_en: 'New Drinking Water Tap Connection', title_ta: 'புதிய குடிநீர் குழாய் இணைப்பு', life_event_category: 'drinking_water', sla_label: 'SLA not confirmed (Q-003)' },
+      { id: 'SRV-002', department_id: 'DEPT-REV', title_en: 'Community / Nativity / Income Certificate', title_ta: 'சாதி / இருப்பிட / வருமான சான்றிதழ்', life_event_category: 'certificates', sla_label: 'SLA not confirmed (Q-003)' },
+    ] as T;
+  }
+  if (cleanPath === '/vetri/gos') return db.gos as T;
+  if (cleanPath === '/integration/outbox') {
+    return [{ id: 'EVT-DEMO-1', event_type: 'demand.created', aggregate_id: 'DEM-001', status: 'PROCESSED', retry_count: 0, created_at: new Date().toISOString() }] as T;
+  }
+  if (cleanPath.includes('/integration/outbox/') && cleanPath.endsWith('/replay')) {
+    return { id: cleanPath.split('/')[3], status: 'PROCESSED', retry_count: 1 } as T;
+  }
+  if (cleanPath === '/ai/moderation/drift-metrics') {
+    return { total_evaluated: 4, human_reviewed: 1, appeals_overturned: 0, override_rate_pct: 0.0 } as T;
+  }
+
   return {} as T;
 }
