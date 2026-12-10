@@ -2,7 +2,8 @@
 
 > **Statutory Basis:** G.O.(Ms) No. 31, Artificial Intelligence, Information Technology & Digital Services (C1) Department, Government of Tamil Nadu (dated 24.11.2026) | Vision Document Directives `11-10-B-2 (417)` & `10-10-B-1 (416)` | Executing Agency: TNeGA | AI Partner: TNAIM.
 >
-> **Status:** `DESIGN & PLAN COMPLETE — AWAITING APPROVAL BEFORE IMPLEMENTATION`
+> **Status:** `IMPLEMENTED, TESTED & PUBLISHED TO GITHUB PAGES`  
+> **Live Demo (GitHub Pages):** https://kiru6006.github.io/govt-vetri-tn-aiwebapp/
 
 ---
 
@@ -50,16 +51,24 @@ All engineering, policy, AI, database, API, and UI/UX specifications are authore
 
 ---
 
-## 4. Source BRD Artifacts (Preserved in Repo Root)
+## 4. Source BRD Artifacts
 
-- [`vetri-tn-brd01.md`](vetri-tn-brd01.md) — Enterprise functional spec (10 categories, 10 roles, 80 screens, 25 entities, 20 UAT cases)
-- [`Vetri_TN_Platform_BRD_Claude.md`](Vetri_TN_Platform_BRD_Claude.md) — Critical risk audit, 12 G.O. defects, event-bus/outbox, DPDP/Art. 19/CERT-In guardrails
-- [`vetri_tamil_nadu_makkal_arangam_brd.md`](vetri_tamil_nadu_makkal_arangam_brd.md) — Engineering blueprint, IFHRMS heads, responsive specs, CSV fallback
-- [`Vetri_Tamil_Nadu_Makkal_Arangam_BRD.docx`](Vetri_Tamil_Nadu_Makkal_Arangam_BRD.docx) — Formal GoTN stakeholder BRD, `Dept -> Scheme -> Project -> Asset` hierarchy, CSAT/NPS, fraud anomaly detection
+- [`docs/vetri-tn-brd01.md`](docs/vetri-tn-brd01.md) — Enterprise functional spec (10 categories, 10 roles, 80 screens, 25 entities, 20 UAT cases)
+- [`docs/Vetri_TN_Platform_BRD_Claude.md`](docs/Vetri_TN_Platform_BRD_Claude.md) — Critical risk audit, 12 G.O. defects, event-bus/outbox, DPDP/Art. 19/CERT-In guardrails
+- [`docs/vetri_tamil_nadu_makkal_arangam_brd.md`](docs/vetri_tamil_nadu_makkal_arangam_brd.md) — Engineering blueprint, IFHRMS heads, responsive specs, CSV fallback
 
 ---
 
-## 5. Approval Gate
+## 5. Run Locally or via Docker
 
-> **No application code will be written until this Plan & Design Suite is reviewed and approved.**
-> Reply with approval (or requested adjustments to scope, schema, AI workflows, or UI layout) to begin **Sprint 1 (Foundation, SQLite Schema, FastAPI Core & GIGW 3.0 Shell)**.
+```bash
+# Option A: Local Dev (FastAPI + SQLite WAL/FTS5 + React 19 Vite PWA)
+cd backend && uv venv .venv && uv pip install --python .venv/bin/python -e ".[dev]"
+.venv/bin/uvicorn app.main:app --reload --port 8000
+
+# Terminal 2
+cd frontend && npm install && npm run dev
+
+# Option B: Docker Compose
+docker compose up --build
+```
