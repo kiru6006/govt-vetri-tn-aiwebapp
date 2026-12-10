@@ -73,8 +73,14 @@ def test_active_only_go_rag_and_voice_normalizer():
             json={"message": "drinking water OHT norms", "language": "en", "current_route": "/"},
         )
         assert chat.status_code == 200
+        assert chat.json()["provider_used"] in {"deterministic", "gemini"}
         cited_ids = [c["go_id"] for c in chat.json()["citations"]]
         assert "GO-19-2021" not in cited_ids
+
+        # All 38 Tamil Nadu districts seeded
+        dists = client.get("/api/v1/vetri/districts")
+        assert dists.status_code == 200
+        assert len(dists.json()) == 38
 
 
 def test_dpmu_csv_bulk_upload_and_status_notification():

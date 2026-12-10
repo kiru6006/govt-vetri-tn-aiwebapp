@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.ai.provider import try_llm_generate
 from app.models.entities import (
     ActionTakenReport,
     DataQualityException,
@@ -464,11 +465,28 @@ def draft_bilingual_atr(db: Session, demand: DemandOrPetition) -> dict[str, Any]
     go_cite = gos[0]["go_number"] if gos else "G.O.(Ms) No. 31"
     proj_ref = f" linked project '{proj.title_en}' ({proj.id})" if proj else ""
 
+    llm_en = try_llm_generate(
+        system_prompt=(
+            "You are a Government of Tamil Nadu Nodal Officer ATR drafting assistant. "
+            "Use strictly neutral, non-accusatory audit language. Cite the provided Active G.O. "
+            "Prefix with '[AI DRAFT — OFFICER REVIEW REQUIRED]'. Keep under 90 words."
+        ),
+        user_prompt=(
+            f"Demand {demand.tracking_id}: {demand.title}. Body: {demand.body}. "
+            f"Desired outcome: {demand.desired_outcome}. Signatures: {demand.signature_count}. "
+            f"Project: {proj_ref or 'None'}. Active G.O.: {go_cite}."
+        ),
+    )
+    provider_used = "gemini" if llm_en else "deterministic"
+
     summary_en = enforce_neutral_language(
-        f"[AI DRAFT — OFFICER REVIEW REQUIRED] Field verification initiated for {demand.tracking_id} "
-        f"({demand.signature_count:,} citizen endorsements){proj_ref}. "
-        f"Per {go_cite}, Nodal Officer and Field Engineer have been directed to submit a geo-tagged commissioning "
-        f"schedule within 7 days and publish weekly progress updates on Vetri Tamil Nadu."
+        llm_en
+        or (
+            f"[AI DRAFT — OFFICER REVIEW REQUIRED] Field verification initiated for {demand.tracking_id} "
+            f"({demand.signature_count:,} citizen endorsements){proj_ref}. "
+            f"Per {go_cite}, Nodal Officer and Field Engineer have been directed to submit a geo-tagged commissioning "
+            f"schedule within 7 days and publish weekly progress updates on Vetri Tamil Nadu."
+        )
     )
     summary_ta = (
         f"[AI வரைவு — அலுவலர் ஒப்புதல் அவசியம்] கோரிக்கை எண் {demand.tracking_id} தொடர்பாக {go_cite} விதிகளின்படி "
@@ -477,6 +495,7 @@ def draft_bilingual_atr(db: Session, demand: DemandOrPetition) -> dict[str, Any]
     )
     return {
         "ai_generated": True,
+        "provider_used": provider_used,
         "summary_en": summary_en,
         "summary_ta": summary_ta,
         "evidence_checklist": [
@@ -572,9 +591,23 @@ def run_copilot_turn(
             )
             action_card = {"label": "Raise a Demand in Makkal Arangam", "route": "/makkal?compose=1"}
 
+    llm_reply = try_llm_generate(
+        system_prompt=(
+            f"You are Vetri AI Copilot ({persona}) for Government of Tamil Nadu (G.O.(Ms) No. 31). "
+            f"Respond in {'Tamil' if language == 'ta' else 'English'}. "
+            "Use strictly neutral, factual, problem-solving civic language. Cite only provided Active G.O.s. Keep under 90 words."
+        ),
+        user_prompt=(
+            f"User query: {message}\nRoute: {current_route} Entity: {active_entity_type}/{active_entity_id}\n"
+            f"Grounded findings: {findings}\nActive G.O.s: {[g['go_number'] for g in gos]}"
+        ),
+    )
+    provider_used = "gemini" if llm_reply else "deterministic"
+
     return {
         "persona": persona,
-        "reply": enforce_neutral_language(reply),
+        "provider_used": provider_used,
+        "reply": enforce_neutral_language(llm_reply or reply),
         "findings": findings,
         "citations": gos,
         "action_card": action_card,

@@ -5,7 +5,7 @@
  * Highlighter, 5-Q Dossier, AI ATR drafting, Directives, DPMU CMS, Copilot) works live.
  */
 
-const STORAGE_KEY = 'vetri_tn_static_db_v1';
+const STORAGE_KEY = 'vetri_tn_static_db_v2';
 
 const DEMO_USERS: Record<string, any> = {
   CITIZEN_VERIFIED: { id: 'USR-CIT-VER', full_name: 'Anitha Subramanian', display_alias: 'Citizen #4821', mobile_masked: 'XXXXXX9012', auth_provider: 'AADHAAR_EKYC', is_kyc_verified: true, role: 'CITIZEN_VERIFIED', is_official: false, district_id: 'TN-MDU', district_name_en: 'Madurai', preferred_lang: 'en' },
@@ -23,14 +23,44 @@ const DEMO_USERS: Record<string, any> = {
 function initialState() {
   return {
     districts: [
+      { id: 'TN-ARI', code: 'ARI', name_en: 'Ariyalur', name_ta: 'அரியலூர்', region: 'Central' },
+      { id: 'TN-CGL', code: 'CGL', name_en: 'Chengalpattu', name_ta: 'செங்கல்பட்டு', region: 'North' },
       { id: 'TN-CHN', code: 'CHN', name_en: 'Chennai', name_ta: 'சென்னை', region: 'North' },
-      { id: 'TN-MDU', code: 'MDU', name_en: 'Madurai', name_ta: 'மதுரை', region: 'South' },
       { id: 'TN-CBE', code: 'CBE', name_en: 'Coimbatore', name_ta: 'கோயம்புத்தூர்', region: 'West' },
-      { id: 'TN-TRY', code: 'TRY', name_en: 'Tiruchirappalli', name_ta: 'திருச்சிராப்பள்ளி', region: 'Central' },
-      { id: 'TN-SLM', code: 'SLM', name_en: 'Salem', name_ta: 'சேலம்', region: 'West' },
-      { id: 'TN-TNV', code: 'TNV', name_en: 'Tirunelveli', name_ta: 'திருநெல்வேலி', region: 'South' },
-      { id: 'TN-TNJ', code: 'TNJ', name_en: 'Thanjavur', name_ta: 'தஞ்சாவூர்', region: 'Delta' },
+      { id: 'TN-CUD', code: 'CUD', name_en: 'Cuddalore', name_ta: 'கடலூர்', region: 'Delta' },
+      { id: 'TN-DMP', code: 'DMP', name_en: 'Dharmapuri', name_ta: 'தருமபுரி', region: 'West' },
+      { id: 'TN-DGL', code: 'DGL', name_en: 'Dindigul', name_ta: 'திண்டுக்கல்', region: 'South' },
+      { id: 'TN-ERD', code: 'ERD', name_en: 'Erode', name_ta: 'ஈரோடு', region: 'West' },
+      { id: 'TN-KLK', code: 'KLK', name_en: 'Kallakurichi', name_ta: 'கள்ளக்குறிச்சி', region: 'North' },
+      { id: 'TN-KPM', code: 'KPM', name_en: 'Kancheepuram', name_ta: 'காஞ்சிபுரம்', region: 'North' },
+      { id: 'TN-KKM', code: 'KKM', name_en: 'Kanniyakumari', name_ta: 'கன்னியாகுமரி', region: 'South' },
+      { id: 'TN-KRR', code: 'KRR', name_en: 'Karur', name_ta: 'கரூர்', region: 'Central' },
+      { id: 'TN-KRI', code: 'KRI', name_en: 'Krishnagiri', name_ta: 'கிருஷ்ணகிரி', region: 'West' },
+      { id: 'TN-MDU', code: 'MDU', name_en: 'Madurai', name_ta: 'மதுரை', region: 'South' },
+      { id: 'TN-MYL', code: 'MYL', name_en: 'Mayiladuthurai', name_ta: 'மயிலாடுதுறை', region: 'Delta' },
+      { id: 'TN-NGP', code: 'NGP', name_en: 'Nagapattinam', name_ta: 'நாகப்பட்டினம்', region: 'Delta' },
+      { id: 'TN-NMK', code: 'NMK', name_en: 'Namakkal', name_ta: 'நாமக்கல்', region: 'West' },
+      { id: 'TN-NLG', code: 'NLG', name_en: 'Nilgiris', name_ta: 'நீலகிரி', region: 'West' },
+      { id: 'TN-PBL', code: 'PBL', name_en: 'Perambalur', name_ta: 'பெரம்பலூர்', region: 'Central' },
+      { id: 'TN-PDK', code: 'PDK', name_en: 'Pudukkottai', name_ta: 'புதுக்கோட்டை', region: 'Central' },
       { id: 'TN-RMD', code: 'RMD', name_en: 'Ramanathapuram', name_ta: 'ராமநாதபுரம்', region: 'South' },
+      { id: 'TN-RNP', code: 'RNP', name_en: 'Ranipet', name_ta: 'ராணிப்பேட்டை', region: 'North' },
+      { id: 'TN-SLM', code: 'SLM', name_en: 'Salem', name_ta: 'சேலம்', region: 'West' },
+      { id: 'TN-SVG', code: 'SVG', name_en: 'Sivaganga', name_ta: 'சிவகங்கை', region: 'South' },
+      { id: 'TN-TKS', code: 'TKS', name_en: 'Tenkasi', name_ta: 'தென்காசி', region: 'South' },
+      { id: 'TN-TNJ', code: 'TNJ', name_en: 'Thanjavur', name_ta: 'தஞ்சாவூர்', region: 'Delta' },
+      { id: 'TN-THN', code: 'THN', name_en: 'Theni', name_ta: 'தேனி', region: 'South' },
+      { id: 'TN-TTH', code: 'TTH', name_en: 'Thoothukudi', name_ta: 'தூத்துக்குடி', region: 'South' },
+      { id: 'TN-TRY', code: 'TRY', name_en: 'Tiruchirappalli', name_ta: 'திருச்சிராப்பள்ளி', region: 'Central' },
+      { id: 'TN-TNV', code: 'TNV', name_en: 'Tirunelveli', name_ta: 'திருநெல்வேலி', region: 'South' },
+      { id: 'TN-TPT', code: 'TPT', name_en: 'Tirupattur', name_ta: 'திருப்பத்தூர்', region: 'North' },
+      { id: 'TN-TPR', code: 'TPR', name_en: 'Tiruppur', name_ta: 'திருப்பூர்', region: 'West' },
+      { id: 'TN-TVR', code: 'TVR', name_en: 'Tiruvallur', name_ta: 'திருவள்ளூர்', region: 'North' },
+      { id: 'TN-TVM', code: 'TVM', name_en: 'Tiruvannamalai', name_ta: 'திருவண்ணாமலை', region: 'North' },
+      { id: 'TN-TVU', code: 'TVU', name_en: 'Tiruvarur', name_ta: 'திருவாரூர்', region: 'Delta' },
+      { id: 'TN-VLR', code: 'VLR', name_en: 'Vellore', name_ta: 'வேலூர்', region: 'North' },
+      { id: 'TN-VPM', code: 'VPM', name_en: 'Viluppuram', name_ta: 'விழுப்புரம்', region: 'North' },
+      { id: 'TN-VNR', code: 'VNR', name_en: 'Virudhunagar', name_ta: 'விருதுநகர்', region: 'South' },
     ],
     departments: [
       { id: 'DEPT-MAWS', code: 'MAWS', slug: 'maws', name_en: 'Municipal Administration & Water Supply', name_ta: 'நகராட்சி நிர்வாகம் மற்றும் குடிநீர் வழங்கல் துறை', dept_type: 'SECRETARIAT', kyg_legacy_url: 'https://tnurbantree.tn.gov.in', data_fiduciary_name: 'Commissioner of Municipal Administration', schemes_count: 1, projects_count: 1, services_count: 1 },
