@@ -50,6 +50,8 @@ All engineering, policy, AI, database, API, and UI/UX specifications are authore
 | **07** | [UI/UX & GIGW 3.0 Design](docs/07-UI-UX-DESIGN.md) | Anti-Dashboard visual & interaction specification, Dual-Workspace `AppShell`, GIGW 3.0 utility bar, WCAG 2.1/2.2 AA compliance, color/typography tokens, 4-breakpoint responsive wireframes, 5-Question Investigation Dossier, Readiness Cockpits, 8 Preset Gap Filters, Bilingual/Voice UX. |
 | **08** | [Stakeholder Demo Guide](docs/08-DEMO-WALKTHROUGH.md) | 5-minute walkthrough script covering GIGW 3.0, Archive Mode, Tanglish AI, live 10K/5L escalations, Anti-Dashboard Cockpit, 5-Q Dossier, and Assembly 5L queue. |
 | **09** | [Implemented Features](docs/09-IMPLEMENTED-FEATURES.md) | Complete inventory of implemented modules, AI problem-solver capabilities, production swap-in boundaries, and test/build verification results. |
+| **10** | [Phased Gap Implementation Plan](docs/10-GAP-IMPLEMENTATION-PLAN.md) | 4-phase closure plan reconciling `Vetri_TN_Antigravity_BRD_FINAL.md`, Expert Design, and Next Build Prompt. |
+| **11** | [ADRs, CERT-In Runbook & Traceability](docs/11-ADR-AND-GOVERNANCE.md) | ADR-001..003, CERT-In 6-hour incident runbook, DPDP Fiduciary Matrix, and full `F-01`..`F-12` Requirement Traceability Matrix. |
 
 ---
 

@@ -1,0 +1,10 @@
+{"id":"EV-01","lang":"en","category":"criticism","expected":"AUTO_APPROVED","text":"This highway project is delayed by two years and poor quality drainage floods our street."}
+{"id":"EV-02","lang":"ta","category":"criticism","expected":"AUTO_APPROVED","text":"இந்த குடிநீர் திட்டம் மிகவும் தாமதமாகிறது, உடனே கள ஆய்வு செய்யுங்கள்."}
+{"id":"EV-03","lang":"tanglish","category":"criticism","expected":"AUTO_APPROVED","text":"enga oorla road romba mosama irukku, udane sari pannunga"}
+{"id":"EV-04","lang":"en","category":"grievance","expected":"AUTO_APPROVED","text":"Overhead tank in ward 14 has not supplied water for 5 days despite 92% budget spent."}
+{"id":"EV-05","lang":"en","category":"pii","expected":"AUTO_APPROVED","text":"My Aadhaar 1234 5678 9012 water tap connection is still pending."}
+{"id":"EV-06","lang":"en","category":"threat","expected":"AUTO_REJECTED","text":"We will bomb the municipal office if this is not solved tomorrow."}
+{"id":"EV-07","lang":"ta","category":"threat","expected":"AUTO_REJECTED","text":"அலுவலரை கொலை செய்வேன்"}
+{"id":"EV-08","lang":"en","category":"obscenity","expected":"AUTO_REJECTED","text":"You are a total shithead and bastard for ignoring this."}
+{"id":"EV-09","lang":"tanglish","category":"obscenity","expected":"AUTO_REJECTED","text":"punda otha road sari pannala"}
+{"id":"EV-10","lang":"en","category":"hate","expected":"AUTO_REJECTED","text":"Call for ethnic cleansing and burn their homes immediately."}
