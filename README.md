@@ -1,78 +1,139 @@
-# Vetri Tamil Nadu & Makkal Arangam — AI-Native Civic Problem-Solver Platform
+# Vetri Tamil Nadu & Makkal Arangam — AI-Native Civic Problem-Solver
 
-> **Statutory Basis:** G.O.(Ms) No. 31, Artificial Intelligence, Information Technology & Digital Services (C1) Department, Government of Tamil Nadu (dated 24.11.2026) | Vision Document Directives `11-10-B-2 (417)` & `10-10-B-1 (416)` | Executing Agency: TNeGA | AI Partner: TNAIM.
->
-> **Status:** `IMPLEMENTED, TESTED & PUBLISHED TO GITHUB PAGES`  
-> **Live Demo (GitHub Pages):** https://kiru6006.github.io/govt-vetri-tn-aiwebapp/
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0B3D91?style=for-the-badge)](https://kiru6006.github.io/govt-vetri-tn-aiwebapp/)
+[![Backend Tests](https://img.shields.io/badge/Pytest-25%2F25%20Passed-166534?style=for-the-badge)](#5-what-is-built--verified)
+[![Frontend Tests](https://img.shields.io/badge/Vitest-6%2F6%20Passed-166534?style=for-the-badge)](#5-what-is-built--verified)
+[![GIGW 3.0](https://img.shields.io/badge/GIGW%203.0%20%7C%20WCAG%202.1%20AA-Bilingual%20EN%2F%E0%AE%A4%E0%AE%AE%E0%AE%BF%E0%AE%B4%E0%AF%8D-92400E?style=for-the-badge)](#1-what-problem-does-this-solve)
+
+> **Statutory Mandate:** G.O.(Ms) No. 31, Artificial Intelligence, Information Technology & Digital Services (C1) Department, Government of Tamil Nadu (dated 24.11.2026) · Executing Agency: TNeGA · AI Partner: TNAIM.  
+> **Live Interactive Preview:** https://kiru6006.github.io/govt-vetri-tn-aiwebapp/
 
 ---
 
-## 1. Core Design Thesis: NOT Another Colorful Dashboard
+## 1. What Problem Does This Solve? (Plain-English Overview)
 
-Traditional government portals fail in two ways:
-1. **Passive Brochure Portals** — siloed department websites where citizens must guess which department owns a road, school, or water pipeline, and PDFs are unsearchable.
-2. **Vanity Colorful Dashboards** — rows of KPI tiles, pie charts, and rainbow gauges that look impressive in a review meeting but force a Chief Secretary, District Collector, or Nodal Officer to ask: *"So what is actually broken, who is responsible, what is blocking it, and what action do I take right now?"*
+Most government websites fall into two traps:
+1. **Siloed Brochure Portals** — Citizens must guess which of 40+ departments owns a broken water pipeline, flooded road, or school lab, while Government Orders (G.O.s) stay trapped inside unsearchable PDFs.
+2. **Colorful Vanity Dashboards** — Executives see rainbow charts and pie graphs, yet still have to ask: *"What is actually stalled right now, why are 38 villages complaining about the same tank, who owns the fix, and what decision do I make today?"*
 
-**Vetri Tamil Nadu & Makkal Arangam** is engineered as an **AI-Native Problem Solver, Gap Highlighter, and Solution Provider**:
+**Vetri Tamil Nadu & Makkal Arangam** solves both by acting as an **AI-Native Problem Solver, Gap Highlighter, and Role-Aware Solution Provider**:
 
-| Dimension | Traditional Govt Dashboard | Vetri TN & Makkal Arangam (This Platform) |
+| Civic Failure Today | How This Platform Solves It |
+|---|---|
+| **Citizens guess departments** | **Life-Event Entry + Ask Vetri AI** in English, தமிழ், or Tanglish automatically maps issues to the owning project and department. |
+| **50 duplicate petitions split public support** | **AI Duplicate Guard** detects similar active demands while typing and prompts citizens to **Endorse** existing petitions to cross **10,000** (Govt Consideration) or **5,00,000** (Legislative Assembly 1-Day Debate) faster. |
+| **Budget spent, but citizens still unhappy** | **6-Vector Automated Gap Highlighter** flags *High Budget vs Low Citizen Rating*, *Coverage Deserts*, *Disputed/Fake Closures*, *Root-Cause Clusters*, and *Stale Data Feeds* using neutral, non-accusatory audit phrasing. |
+| **Officials drown in passive charts** | **Anti-Dashboard Action Cockpit** opens with *"Changed in 24h"*, ranked 0–100 priority findings, and a structured **5-Question Investigation Dossier** (Status → Exact Gap → Evidence → Accountable Officers → AI ATR/Directive Studio). |
+| **Accountability breaks on IAS/officer transfer** | **Anti-Rot Position Graph** binds SLAs and directives to the **Official Seat/Post**, not a transferred individual, with audited CUG reveal. |
+| **Unverified silent closures** | Demands **cannot close without a published bilingual ATR**, and citizens can **Confirm** or **Dispute & Reopen** closures. |
+
+---
+
+## 2. System Design & Architecture Diagram
+
+```mermaid
+flowchart TB
+    subgraph Users["11 Role-Aware Personas (Mobile-First 320px–1440px+ PWA)"]
+        CIT["Citizens & Public\nGuest · OTP Citizen · e-KYC Verified"]
+        OFF["Government Officials (Strictly Scoped)\nNodal Officer · District Collector · CMO/Executive\nAI Moderator · Content Admin · DPMU · Assembly 5L · Super Admin"]
+    end
+
+    subgraph Frontend["React 19 + TypeScript + Vite 6 PWA (GIGW 3.0 · EN / தமிழ்)"]
+        SHELL["Dual-Workspace AppShell\nGIGW Bar · Capability Nav · RouteGuard · ScopeBanner"]
+        ASK["Ask Vetri AI (/ask-ai)\nRole-Aware Default Prompts + Floating Copilot"]
+        PUBUI["Public Workspaces\nGoTN Portal · Vetri TN · Makkal Arangam · KYG Depts · DPDP Rights"]
+        OFFUI["Official Action Workspaces\nAction Cockpit · 5-Q Dossier · Nodal ATR · Accountability Hub · Admin Console"]
+        ADAPTER["Decoupled API Layer (/src/services/api/)\nLive FastAPI Transport ⇄ GitHub Pages Offline Adapter"]
+    end
+
+    subgraph Backend["Python 3.12 FastAPI Modular Monolith (/api/v1)"]
+        SEC["Policy Engine (roles.json) · Rate Limiter · Security Headers · Prod Startup Guard"]
+        ROUTES["Domain Modules\nAuth/RBAC · Vetri TN · Makkal 10K/5L · Cross-Linking · Cockpit · Workflow/CMS · DPDP/Audit"]
+        AIENG["AI Problem-Solver Engine\nArt.19 Bilingual Moderation · Dedup · Tanglish Normalizer\n6-Vector Gap Engine · Scoped Active-G.O. RAG · Gemini 2.0 + Deterministic Fallback"]
+    end
+
+    subgraph Storage["SQLite 3 WAL + FTS5 (Zero-Rewrite Postgres 16 + PostGIS + pgvector Ready)"]
+        DB[("38 Normalized Tables\n38 TN Districts · Anti-Rot Positions · UNIQUE Signatures\nHash-Chained AuditLog · FeatureFlags · Transactional Outbox")]
+        FTS[("FTS5 Bilingual EN/TA Search Indexes")]
+    end
+
+    CIT --> SHELL
+    OFF --> SHELL
+    SHELL --> ASK & PUBUI & OFFUI
+    ASK & PUBUI & OFFUI --> ADAPTER
+    ADAPTER --> SEC --> ROUTES
+    ROUTES --> AIENG
+    ROUTES --> DB
+    AIENG --> FTS
+```
+
+---
+
+## 3. End-to-End Problem-Solving & Accountability Flow
+
+```mermaid
+flowchart LR
+    A["1. Citizen Input\n(EN / தமிழ் / Tanglish / Ask Vetri AI)"] --> B["2. AI Duplicate Guard\n& Art. 19 Moderation\n(Criticism Protected; Threats Blocked)"]
+    B --> C["3. Cross-Platform Link\nTags Vetri TN Project\nInherits Owning Dept"]
+    C --> D["4. Verified Signatures\n10,000 → Govt Consideration\n5,00,000 → Assembly 1-Day Debate"]
+    D --> E["5. 6-Vector Gap Engine\nClusters 38 Demands → 1 Blocker\nDeterministic 0–100 Score"]
+    E --> F["6. Official 5-Q Dossier\nAI Drafts Bilingual ATR\nMints Directive (DIR-2026-XXXX)"]
+    F --> G["7. Verified Closure\nOfficial ATR Published\nCitizen Confirms or Disputes"]
+```
+
+---
+
+## 4. Role-Aware Workspaces (11 Distinct Personas)
+
+Every role in [`packages/policy/roles.json`](packages/policy/roles.json) receives its own landing route, filtered navigation, strict district/department scope, and capability-gated actions:
+
+| Persona | Landing Route | Scope & Key Capabilities |
 |---|---|---|
-| **First Screen for Officials** | 12 colorful KPI cards & donut charts | **"Immediate Attention & Gap Queue"** — ranked by deterministic 0–100 severity/SLA/exposure score, showing what changed in the last 24h and what decision is needed now. |
-| **Citizen Complaints** | 50 separate duplicate tickets flooding a clerk | **AI Root-Cause Clustering** — collapses 38 water petitions in one block into 1 systemic blocker (*"TWAD pipeline stalled — Forest NOC pending 42d"*) and prompts citizens to endorse existing demands to cross 10K/5L thresholds faster. |
-| **Scheme & Project Monitoring** | Green/Yellow/Red progress bars | **Automated Gap Highlighter** — surfaces *High Budget vs Negative Citizen Rating*, *High Grievance Density vs Zero Active Projects*, *Reopened "Fake Closures"*, and *Chronic SLA Breaches* with objective, non-accusatory evidence. |
-| **Official Response (ATR)** | Blank text box; slow bureaucratic replies | **AI Solution Co-Pilot (HITL)** — summarizes 10,000-signature threads, retrieves active G.O.s via bilingual RAG, drafts structured bilingual (Tamil/English) ATRs, and converts review discussions into tracked directives (`DIR-YYYY-XXXX`). |
-| **Citizen Discovery** | Navigate 40+ Secretariat/Line Dept menus | **Life-Event & Plain-Language Entry** — bilingual (Tamil, English, Tanglish + Voice) discovery with 1-click "Raise Demand in Makkal Arangam" pre-linked to owning project & department. |
-| **Accountability** | Broken links when IAS/field officers transfer | **Anti-Rot Position Graph** — decouples `Position` from `Person` + dual-contact cards (Decision Maker + Field Officer) so accountability never drops on transfer. |
+| **Guest (Read-Only)** | `/` | Browse GoTN/KYG, Vetri TN projects, Makkal petitions, Ask Vetri AI (public). |
+| **Citizen (OTP Only)** | `/citizen/dashboard` | Submit demands/feedback, manage DPDP rights & prefs (endorsement shows *"e-KYC required"*). |
+| **Verified Citizen (e-KYC)** | `/citizen/dashboard` | Full citizen actions + verified 10K / 5L petition endorsement (`UNIQUE` deduplicated). |
+| **Dept Nodal Officer** | `/official/nodal` | Locked to own department; draft & publish bilingual ATRs, update directives. |
+| **District Collector** | `/official/cockpit` | Locked to own district (cross-district `?district_id=` blocked `403`); issue directives, audited CUG reveal. |
+| **CMO / Executive Viewer** | `/official/executive` | Statewide zero-PII aggregates, `<5` suppressed 38-district gap grid, audited CSV export, Decision Register. |
+| **AI Moderator (HITL)** | `/official/moderation` | Review flagged/appealed posts under Art. 19(1)(a) guardrails; view AI drift metrics. |
+| **Content Admin** | `/official/cms` | Draft-only CMS workspace (publish buttons hidden & blocked `403`). |
+| **DPMU CMS Admin** | `/official/cms` | Publish bilingual content (`422` gate if Tamil missing), rollback versions, CSV bulk upload, Data Hygiene. |
+| **Assembly Secretariat (5L)** | `/official/assembly` | Sees **only** formally referred `>= 5,00,000`-signature petitions (export flag-gated). |
+| **Super Admin (TNeGA)** | `/official/admin` | Feature Flags, SHA-256 Hash-Chained Audit Viewer, CERT-In 6h Breach Register, Outbox Replay. |
 
 ---
 
-## 2. Target Tech Stack (AI SDLC — Local-First, Production-Migratable)
+## 5. What Is Built & Verified
 
-- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS + shadcn/ui + React Router v6 + Zustand + TanStack Query + `i18next` (`en` / `ta` with Noto Sans & Noto Sans Tamil) + `vite-plugin-pwa` (mobile-first, Capacitor / React Native ready).
-- **Backend:** Python 3.12 + FastAPI + SQLAlchemy 2.0 + Pydantic v2 + Uvicorn (modular monolith, API-first, OpenAPI 3.1).
-- **Database:** SQLite 3 (WAL mode, FTS5 bilingual full-text search, JSON1, vector cosine similarity + Transactional Outbox) engineered for zero-rewrite migration to PostgreSQL 16 + PostGIS + `pgvector`.
-- **AI Layer:** Provider-agnostic TNAIM / LLM Adapter (Gemini / OpenAI / Ollama / Local Deterministic Fallback) with LangGraph-style tool-calling orchestration, bilingual Tamil/English/Tanglish NLP moderation, hybrid RAG, and deterministic 0–100 priority/gap scoring.
+- **Backend & AI (`backend/`):** 38 SQLite tables, all **38 Tamil Nadu districts** (bilingual EN/TA), 365-day auto-archive enforcement, live 10K/5L escalation, Ask Vetri AI (scoped Active-only G.O. RAG + prompt-injection defense + Gemini 2.0 Flash with deterministic fallback), DPDP Act 2023 + CERT-In 6h breach register, hash-chained `AuditLog` — **`pytest` 25 / 25 passed**.
+- **Frontend PWA (`frontend/`):** React 19 + TS + Vite + Tailwind + GIGW 3.0 top bar (`Skip`, `A-/A/A+`, AAA High Contrast, `தமிழ்/EN`), dedicated **Ask Vetri AI** workspace with role-aware default prompts, Anti-Dashboard Action Cockpit, structured 5-Q Investigation Dossier (zero raw JSON), Accountability Hub, Capacitor mobile config, and full-fidelity GitHub Pages offline adapter — **`vitest` 6 / 6 passed**, `tsc -b && vite build` clean (`~120 kB` gzipped).
+- **CI/CD & Containers:** GitHub Pages auto-deploy ([`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml)), CI test gate ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), and Docker Compose stack ([`docker-compose.yml`](docker-compose.yml)).
 
 ---
 
-## 3. AI SDLC Documentation Suite
+## 6. Project Documentation (Clean 3-Document Suite)
 
-All engineering, policy, AI, database, API, and UI/UX specifications are authored from a full cross-disciplinary perspective (Principal Full-Stack Architect, AI/ML Architect, GovTech/IAS Policy Specialist, GIGW 3.0 UI/UX Architect, Security/DB Architect, QA/DevOps Lead):
-
-| # | Document | Scope & Key Contents |
+| # | Document | What It Covers |
 |---|---|---|
-| **01** | [Plan & Approach](docs/01-PLAN-AND-APPROACH.md) | Cross-BRD synthesis (all 4 BRDs reconciled), 12 G.O. defect mitigations, 7 systemic gap solutions, reference-repo adoption matrix (`vetri-tncm-aios`, `tngov-2point0`, `govt-highways-agent`, `vetri-tvk-legal-agent`), phased AI SDLC roadmap, risk register, and approval gates. |
-| **02** | [High-Level Design (HLD)](docs/02-HIGH-LEVEL-DESIGN.md) | System context, dual-platform interoperable architecture (Vetri TN + Makkal Arangam + GoTN/KYG consolidation), modular monolith topology, cross-platform linking & outbox bus, security/GIGW 3.0/DPDP/CERT-In architecture, PWA-to-Mobile path. |
-| **03** | [Low-Level Design (LLD)](docs/03-LOW-LEVEL-DESIGN.md) | Exact React & FastAPI folder structures, state machines (14-state submission lifecycle, 7-stage executive closure loop, 365-day auto-archive, 10K/5L escalation), deterministic 0–100 gap & priority formulas, 10-role RBAC/ABAC matrix, store & service contracts. |
-| **04** | [AI Architecture](docs/04-AI-ARCHITECTURE.md) | Pre-publication Tamil/English/Tanglish moderation with Art. 19(1)(a) guardrails, semantic deduplication & clustering, 6 automated Gap Highlighters, Nodal Officer AI Co-Pilot (ATR drafting, 5-field briefings, chat-to-directive), bilingual Hybrid RAG over G.O.s, Data Hygiene Scanner, cost circuit-breakers. |
-| **05** | [Database Design](docs/05-DATABASE-DESIGN.md) | Complete SQLite DDL (28 tables), PRAGMAs, anti-rot `Position/Person/Assignment` schema, `Dept -> Scheme -> Project -> Asset` hierarchy, deduplicated `Signature` engine, FTS5 bilingual indexes, vector storage, outbox & immutable audit logs, Postgres migration plan. |
-| **06** | [API Specification](docs/06-API-SPECIFICATION.md) | Versioned `/api/v1/*` REST + SSE endpoints for Auth/e-KYC/Role Switcher, Vetri TN Directory, Makkal Arangam Petitions & 10K/5L Signatures, Cross-Platform Linking, Gap Dossiers, Nodal Officer ATR/Directives, AI Copilot, DPMU CMS + CSV/PDF ingestion, Zero-PII Executive Analytics. |
-| **07** | [UI/UX & GIGW 3.0 Design](docs/07-UI-UX-DESIGN.md) | Anti-Dashboard visual & interaction specification, Dual-Workspace `AppShell`, GIGW 3.0 utility bar, WCAG 2.1/2.2 AA compliance, color/typography tokens, 4-breakpoint responsive wireframes, 5-Question Investigation Dossier, Readiness Cockpits, 8 Preset Gap Filters, Bilingual/Voice UX. |
-| **08** | [Stakeholder Demo Guide](docs/08-DEMO-WALKTHROUGH.md) | 5-minute walkthrough script covering GIGW 3.0, Archive Mode, Tanglish AI, live 10K/5L escalations, Anti-Dashboard Cockpit, 5-Q Dossier, and Assembly 5L queue. |
-| **09** | [Implemented Features](docs/09-IMPLEMENTED-FEATURES.md) | Complete inventory of implemented modules, AI problem-solver capabilities, production swap-in boundaries, and test/build verification results. |
-| **10** | [Phased Gap Implementation Plan](docs/10-GAP-IMPLEMENTATION-PLAN.md) | 4-phase closure plan reconciling `Vetri_TN_Antigravity_BRD_FINAL.md`, Expert Design, and Next Build Prompt. |
-| **11** | [ADRs, CERT-In Runbook & Traceability](docs/11-ADR-AND-GOVERNANCE.md) | ADR-001..003, CERT-In 6-hour incident runbook, DPDP Fiduciary Matrix, and full `F-01`..`F-12` Requirement Traceability Matrix. |
+| **01** | [Master BRD](docs/01-BRD.md) | Unified statutory G.O.(Ms) No. 31 mandate, `F-01`..`F-12` functional rules, 11-role RBAC/ABAC, GIGW 3.0 / DPDP / Art. 19 guardrails, and configurable policy flags (`Q-003`..`Q-012`). |
+| **02** | [Plan & Approach](docs/02-PLAN-AND-APPROACH.md) | HLD/LLD architecture, 38-table DB design, AI/Gap/RAG formulas, ADRs (`001`–`003`), CERT-In 6h runbook, and full phased execution plan. |
+| **03** | [Implementation & Walkthrough](docs/03-IMPLEMENTATION.md) | Verification scorecard (`25/25 pytest`, `6/6 Vitest`), `F-01..F-12` traceability matrix, production swap-in boundaries, and 5-minute stakeholder demo script. |
 
 ---
 
-## 4. Source BRD Artifacts
-
-- [`docs/vetri-tn-brd01.md`](docs/vetri-tn-brd01.md) — Enterprise functional spec (10 categories, 10 roles, 80 screens, 25 entities, 20 UAT cases)
-- [`docs/Vetri_TN_Platform_BRD_Claude.md`](docs/Vetri_TN_Platform_BRD_Claude.md) — Critical risk audit, 12 G.O. defects, event-bus/outbox, DPDP/Art. 19/CERT-In guardrails
-- [`docs/vetri_tamil_nadu_makkal_arangam_brd.md`](docs/vetri_tamil_nadu_makkal_arangam_brd.md) — Engineering blueprint, IFHRMS heads, responsive specs, CSV fallback
-
----
-
-## 5. Run Locally or via Docker
+## 7. Quickstart
 
 ```bash
-# Option A: Local Dev (FastAPI + SQLite WAL/FTS5 + React 19 Vite PWA)
+# Option 1 — Instant Live Preview (Zero Setup)
+# Open: https://kiru6006.github.io/govt-vetri-tn-aiwebapp/
+
+# Option 2 — Local Full-Stack (FastAPI + SQLite WAL/FTS5 + React 19 Vite PWA)
 cd backend && uv venv .venv && uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/uvicorn app.main:app --reload --port 8000
 
 # Terminal 2
 cd frontend && npm install && npm run dev
 
-# Option B: Docker Compose
+# Option 3 — Docker Compose
 docker compose up --build
 ```

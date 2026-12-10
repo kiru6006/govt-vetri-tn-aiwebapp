@@ -138,6 +138,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const publicNav = [
     { to: '/', label: t('navHome'), icon: Home },
+    { to: '/ask-ai', label: 'Ask Vetri AI', icon: Sparkles },
     { to: '/vetri', label: t('navVetri'), icon: FolderKanban },
     { to: '/makkal', label: t('navMakkal'), icon: MessageSquarePlus },
     { to: '/departments', label: t('navDepts'), icon: Building2 },
@@ -146,6 +147,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   ];
 
   const officialNavAll = [
+    { to: '/ask-ai', label: 'Ask Vetri AI', icon: Sparkles, cap: 'public:read' },
     { to: '/official/cockpit', label: t('navCockpit'), icon: AlertTriangle, cap: 'cockpit:read' },
     { to: '/official/executive', label: 'Executive Analytics', icon: FolderKanban, cap: 'analytics:read' },
     { to: '/official/accountability', label: 'Accountability & Field', icon: CheckCircle2, cap: 'field:verify' },

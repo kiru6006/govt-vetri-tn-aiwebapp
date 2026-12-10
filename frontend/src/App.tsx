@@ -12,6 +12,7 @@ import { PrivacyRightsPage } from './pages/public/PrivacyRightsPage';
 import { CitizenDashboardPage } from './pages/public/CitizenDashboardPage';
 import { PublicDirectoriesPage } from './pages/public/PublicDirectoriesPage';
 import { ForbiddenPage } from './pages/public/ForbiddenPage';
+import { AskVetriAIPage } from './pages/public/AskVetriAIPage';
 import { RouteGuard } from './components/common/RoleGuardsAndBanners';
 import { ActionCockpit } from './pages/official/ActionCockpit';
 import { GapDossierPage } from './pages/official/GapDossierPage';
@@ -43,6 +44,7 @@ export function App() {
             <Route path="/makkal/:id" element={<PetitionDetail />} />
             <Route path="/departments" element={<DepartmentsKYG />} />
             <Route path="/directories" element={<PublicDirectoriesPage />} />
+            <Route path="/ask-ai" element={<AskVetriAIPage />} />
             <Route path="/forbidden" element={<ForbiddenPage />} />
             <Route path="/privacy-rights" element={<PrivacyRightsPage />} />
             <Route path="/citizen/dashboard" element={<RouteGuard capability="citizen:dashboard"><CitizenDashboardPage /></RouteGuard>} />
