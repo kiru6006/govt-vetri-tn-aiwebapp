@@ -1,14 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  BarChart3,
   Bell,
   Building2,
+  Check,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Eye,
+  FilePenLine,
   FileText,
   FolderKanban,
   Home,
@@ -16,9 +20,11 @@ import {
   LogIn,
   LogOut,
   MessageSquarePlus,
+  RotateCcw,
   Scale,
   ShieldAlert,
   ShieldCheck,
+  Sliders,
   Sparkles,
   UserCheck,
   X,
@@ -30,17 +36,17 @@ import { can, getLandingRoute } from '../../auth/policy';
 import { FloatingVetriCopilot } from '../ai/FloatingVetriCopilot';
 
 const DEMO_ROLES = [
-  { id: 'ANONYMOUS', label: 'Guest (Read-Only)' },
-  { id: 'CITIZEN_VERIFIED', label: 'Verified Citizen (e-KYC)' },
-  { id: 'CITIZEN_REGISTERED', label: 'Citizen (OTP Only)' },
-  { id: 'NODAL_OFFICER', label: 'Dept Nodal Officer (MAWS)' },
-  { id: 'DISTRICT_COLLECTOR', label: 'District Collector (Madurai)' },
-  { id: 'EXECUTIVE_VIEWER', label: 'CMO / Executive Viewer' },
-  { id: 'AI_MODERATOR', label: 'AI Moderator (HITL)' },
-  { id: 'CONTENT_ADMIN', label: 'Content Admin (Draft Only)' },
-  { id: 'DEPT_ADMIN_DPMU', label: 'DPMU CMS Admin' },
-  { id: 'LA_SECRETARIAT', label: 'Assembly Secretariat (5L)' },
-  { id: 'SUPER_ADMIN', label: 'Super Admin (TNeGA)' },
+  { id: 'ANONYMOUS', label: 'Guest (Read-Only)', short: 'Guest', icon: Eye },
+  { id: 'CITIZEN_VERIFIED', label: 'Verified Citizen (e-KYC)', short: 'Citizen', icon: ShieldCheck },
+  { id: 'CITIZEN_REGISTERED', label: 'Citizen (OTP Only)', short: 'OTP User', icon: UserCheck },
+  { id: 'NODAL_OFFICER', label: 'Dept Nodal Officer (MAWS)', short: 'Nodal', icon: ClipboardCheck },
+  { id: 'DISTRICT_COLLECTOR', label: 'District Collector (Madurai)', short: 'Collector', icon: Landmark },
+  { id: 'EXECUTIVE_VIEWER', label: 'CMO / Executive Viewer', short: 'CMO/Exec', icon: BarChart3 },
+  { id: 'AI_MODERATOR', label: 'AI Moderator (HITL)', short: 'Moderator', icon: ShieldAlert },
+  { id: 'CONTENT_ADMIN', label: 'Content Admin (Draft Only)', short: 'Draft CMS', icon: FilePenLine },
+  { id: 'DEPT_ADMIN_DPMU', label: 'DPMU CMS Admin', short: 'DPMU', icon: FileText },
+  { id: 'LA_SECRETARIAT', label: 'Assembly Secretariat (5L)', short: 'Assembly', icon: Scale },
+  { id: 'SUPER_ADMIN', label: 'Super Admin (TNeGA)', short: 'Admin', icon: Sliders },
 ];
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -55,6 +61,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { setOpen: setCopilotOpen } = useCopilotStore();
 
   const [notifOpen, setNotifOpen] = useState(false);
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const roleMenuRef = useRef<HTMLDivElement>(null);
   const [mobile, setMobile] = useState('9000000001');
   const [otp, setOtp] = useState('123456');
   const [fullName, setFullName] = useState('Karthik Velu');
@@ -78,10 +86,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         e.preventDefault();
         setCopilotOpen(true);
       }
+      if (e.key === 'Escape') setRoleMenuOpen(false);
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (roleMenuRef.current && !roleMenuRef.current.contains(e.target as Node)) {
+        setRoleMenuOpen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onClickOutside);
+    };
   }, [setCopilotOpen]);
+
+  const currentRoleObj = DEMO_ROLES.find((r) => r.id === (user?.role || 'ANONYMOUS')) || DEMO_ROLES[0];
+  const CurrentRoleIcon = currentRoleObj.icon;
 
   const handleRoleSwitch = async (role: string) => {
     try {
@@ -224,30 +245,69 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               {lang === 'en' ? 'தமிழ்' : 'English'}
             </button>
 
-            {/* Demo Role Switcher & Reset (Hidden in Production) */}
+            {/* Dynamic Icon + Label Role Switcher & Reset (Hidden in Production) */}
             {import.meta.env.VITE_APP_ENV !== 'production' && (
               <>
-                <label className="inline-flex items-center gap-1">
-                  <span className="sr-only">Switch Demo Role</span>
-                  <select
-                    aria-label="Demo Role Switcher"
-                    value={user?.role || 'ANONYMOUS'}
-                    onChange={(e) => handleRoleSwitch(e.target.value)}
-                    className="bg-slate-800 text-amber-300 border border-slate-600 rounded px-2 py-0.5 text-xs font-medium max-w-[175px]"
+                <div className="relative" ref={roleMenuRef}>
+                  <button
+                    type="button"
+                    aria-label={`Switch Demo Role (Current: ${currentRoleObj.label})`}
+                    aria-expanded={roleMenuOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setRoleMenuOpen((o) => !o)}
+                    className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 rounded px-2 py-1 text-xs font-medium"
                   >
-                    {DEMO_ROLES.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        Role: {r.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    <CurrentRoleIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden sm:inline max-w-[130px] truncate">{currentRoleObj.short}</span>
+                    <ChevronDown className="w-3 h-3 opacity-80 shrink-0" />
+                  </button>
+
+                  {roleMenuOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Demo Role Switcher"
+                      className="absolute right-0 mt-1.5 w-64 bg-white text-slate-900 rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50 max-h-[70vh] overflow-y-auto"
+                    >
+                      <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                        Switch Active Persona
+                      </div>
+                      {DEMO_ROLES.map((r) => {
+                        const RoleIcon = r.icon;
+                        const selected = r.id === (user?.role || 'ANONYMOUS');
+                        return (
+                          <button
+                            key={r.id}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setRoleMenuOpen(false);
+                              handleRoleSwitch(r.id);
+                            }}
+                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-blue-50 ${
+                              selected ? 'bg-blue-50 text-[#0B3D91] font-bold' : 'text-slate-700 font-medium'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-2 min-w-0">
+                              <RoleIcon className={`w-4 h-4 shrink-0 ${selected ? 'text-[#0B3D91]' : 'text-slate-500'}`} />
+                              <span className="truncate">{r.label}</span>
+                            </span>
+                            {selected && <Check className="w-3.5 h-3.5 text-[#0B3D91] shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="button"
+                  aria-label="Reset Demo Data"
+                  title="Reset Demo Data"
                   onClick={handleResetDemo}
-                  className="px-2 py-0.5 rounded border border-slate-600 hover:bg-slate-700 text-[11px] text-slate-200"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-600 hover:bg-slate-700 text-[11px] text-slate-200"
                 >
-                  Reset Demo
+                  <RotateCcw className="w-3 h-3" />
+                  <span className="hidden md:inline">Reset</span>
                 </button>
               </>
             )}
@@ -470,28 +530,40 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </main>
       </div>
 
-      {/* Mobile Bottom Nav (< 768px) */}
+      {/* Dynamic Mobile/Tablet Bottom Nav (< lg): Icon-only on mobile (<640px), Icon+Label on tablet (sm–lg) */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 grid grid-cols-4"
+        className="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-30 flex items-center justify-around px-1"
       >
-        {(isOfficialUser ? [...publicNav.slice(0, 3), officialNav[0]] : publicNav).map((item) => {
-          const Icon = item.icon;
-          const active =
-            item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to);
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={`flex flex-col items-center justify-center py-2 min-h-[56px] text-[11px] font-medium ${
-                active ? 'text-[#0B3D91] font-semibold' : 'text-slate-500'
-              }`}
-            >
-              <Icon className="w-5 h-5 mb-0.5" />
-              <span className="truncate max-w-[78px]">{item.label}</span>
-            </Link>
-          );
-        })}
+        {(isOfficialUser
+          ? [publicNav[0], publicNav[1], publicNav[2], publicNav[3], officialNav[1] || officialNav[0]]
+          : [publicNav[0], publicNav[1], publicNav[2], publicNav[3], publicNav[4]]
+        )
+          .filter(Boolean)
+          .map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                aria-label={item.label}
+                title={item.label}
+                className={`flex-1 flex flex-col items-center justify-center py-2.5 sm:py-2 min-h-[52px] transition relative ${
+                  active ? 'text-[#0B3D91] font-semibold' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                {active && (
+                  <span className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-[#0B3D91]" aria-hidden="true" />
+                )}
+                <Icon className="w-5 h-5" />
+                <span className="sr-only sm:not-sr-only sm:block sm:mt-0.5 text-[11px] truncate max-w-[88px]">
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
       </nav>
 
       {/* Citizen Auth & Tokenized e-KYC Modal */}
