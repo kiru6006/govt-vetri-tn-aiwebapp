@@ -501,6 +501,410 @@ export async function handleOfflineRequest<T>(path: string, options: RequestInit
       },
     } as T;
   }
+  if (cleanPath === '/cockpit/command-summary' || cleanPath.startsWith('/cockpit/category/')) {
+    const role = currentUser?.role || 'EXECUTIVE_VIEWER';
+    const effDist = role === 'DISTRICT_COLLECTOR' ? currentUser?.district_id : null;
+    const effDept = ['NODAL_OFFICER', 'DEPT_ADMIN_DPMU', 'CONTENT_ADMIN'].includes(role) ? currentUser?.department_id : null;
+
+    const deptMap: Record<string, string> = Object.fromEntries(db.departments.map((d: any) => [d.id, d.name_en]));
+    const distMap: Record<string, string> = Object.fromEntries(db.districts.map((d: any) => [d.id, d.name_en]));
+
+    const demands = db.demands.filter((d: any) => (!effDist || d.district_id === effDist) && (!effDept || d.department_id === effDept));
+    const projects = db.projects.filter((p: any) => (!effDist || p.district_id === effDist) && (!effDept || p.department_id === effDept));
+    const directives = !effDist ? db.directives : [];
+    const crossCases = !effDist
+      ? (db.crossDeptCases || [
+          {
+            id: 'XDC-001',
+            title: 'Avinashi–Neelambur Stormwater Drain & TANGEDCO Utility Shifting Blocker',
+            lead_department_id: 'DEPT-HWY',
+            supporting_dept_ids: ['DEPT-REV', 'DEPT-MAWS'],
+            blocker_summary: '14 HT electric poles require joint clearance before monsoon.',
+            escalation_level: 'STATE',
+            status: 'OPEN',
+          },
+        ]).filter((x: any) => !effDept || x.lead_department_id === effDept)
+      : [];
+    const dataSources =
+      !effDist && !effDept
+        ? [
+            { id: 'DS-TWAD', system_name: 'TWAD Water Works MIS', department_id: 'DEPT-MAWS', steward_name: 'DD Statistics, MAWS', frequency: 'DAILY', record_count: 1420, status: 'HEALTHY' },
+            { id: 'DS-HWY', system_name: 'TN Highways Project Tracker', department_id: 'DEPT-HWY', steward_name: 'SE Planning, Highways', frequency: 'WEEKLY', record_count: 840, status: 'DELAYED' },
+            { id: 'DS-SED', system_name: 'EMIS School Lab Inventory', department_id: 'DEPT-SED', steward_name: 'State EMIS Coordinator', frequency: 'MONTHLY', record_count: 0, status: 'FAILED' },
+          ]
+        : [];
+    const hygiene = !effDist && !effDept ? db.dataHygiene : [];
+    const modItems = ['AI_MODERATOR', 'DEPT_ADMIN_DPMU', 'SUPER_ADMIN', 'EXECUTIVE_VIEWER'].includes(role) ? db.moderationQueue : [];
+
+    const classifyDemand = (d: any) => {
+      if (d.sla_breached || d.escalation_tier === 'TIER_2_5L_ASSEMBLY' || (d.reopen_count || 0) > 0) return 'critical';
+      if (['ATR_PUBLISHED', 'CLOSED'].includes(d.lifecycle_status)) return 'completed';
+      if (d.escalation_tier === 'TIER_1_10K_GOVT' || ['SUBMITTED', 'UNDER_REVIEW', 'AWAITING_SENIOR_APPROVAL'].includes(d.lifecycle_status)) return 'warning';
+      return 'on_track';
+    };
+    const classifyProject = (p: any) => {
+      if (['COMPLETED', 'ARCHIVED'].includes(p.status)) return 'completed';
+      const lag = (p.financial_progress_pct || 0) - (p.physical_progress_pct || 0);
+      if (lag >= 20 || (p.avg_rating > 0 && p.avg_rating < 2.5)) return 'critical';
+      if (lag >= 10 || (p.avg_rating > 0 && p.avg_rating < 3.5)) return 'warning';
+      return 'on_track';
+    };
+    const catStatus = (tot: number, crit: number, warn: number, hasData: boolean) =>
+      !hasData || tot === 0 ? 'UNAVAILABLE' : crit > 0 ? 'CRITICAL' : warn > 0 ? 'WARNING' : 'NORMAL';
+
+    const categories: any[] = [];
+    const categoryRecords: Record<string, any[]> = {};
+
+    // 1. Public Grievances
+    const pgCounts = { critical: 0, warning: 0, on_track: 0, completed: 0 };
+    let pgPendingDec = 0;
+    const pgRecs = demands.map((d: any) => {
+      const b = classifyDemand(d) as keyof typeof pgCounts;
+      pgCounts[b] += 1;
+      if (d.lifecycle_status === 'AWAITING_SENIOR_APPROVAL' || ['TIER_1_10K_GOVT', 'TIER_2_5L_ASSEMBLY'].includes(d.escalation_tier)) pgPendingDec += 1;
+      return {
+        id: d.id,
+        code: d.tracking_id,
+        entity_type: 'DEMAND',
+        title: d.title,
+        district: distMap[d.district_id] || d.district_id,
+        department: deptMap[d.department_id] || d.department_id,
+        status: d.lifecycle_status,
+        severity: b.toUpperCase(),
+        owner: d.department_name_en || deptMap[d.department_id] || 'Department Nodal',
+        due_or_metric: d.sla_breached ? 'SLA Breached' : `${d.signature_count.toLocaleString('en-IN')} sigs · Due ${(d.sla_due_at || '').slice(0, 10)}`,
+        drill_route: `/official/dossier/DEMAND/${d.id}`,
+        public_route: `/makkal/${d.id}`,
+      };
+    });
+    const pgTot = pgCounts.critical + pgCounts.warning + pgCounts.on_track + pgCounts.completed;
+    categories.push({
+      slug: 'public_grievances',
+      title: 'Public Grievances & Petitions',
+      owner: 'Mudhalvarin Mugavari / Line Depts',
+      has_data: pgTot > 0,
+      total: pgTot,
+      ...pgCounts,
+      pending_decisions: pgPendingDec,
+      status: catStatus(pgTot, pgCounts.critical, pgCounts.warning, pgTot > 0),
+      data_source: 'Makkal Arangam Petitions Table (Synthetic Demo)',
+    });
+    categoryRecords.public_grievances = pgRecs;
+
+    // 2. Department Project Categories
+    const projCats = [
+      ['highways_infra', 'Highways & Infrastructure', 'DEPT-HWY', 'Highways & Minor Ports Dept'],
+      ['water_municipal', 'Drinking Water & Municipal', 'DEPT-MAWS', 'Municipal Admin & Water Supply'],
+      ['health', 'Health & Family Welfare', 'DEPT-HFW', 'Health & Family Welfare Dept'],
+      ['education', 'School Education', 'DEPT-SED', 'School Education Dept'],
+    ] as const;
+
+    for (const [slug, title, deptId, owner] of projCats) {
+      if (effDept && effDept !== deptId) continue;
+      const subset = projects.filter((p: any) => p.department_id === deptId);
+      const counts = { critical: 0, warning: 0, on_track: 0, completed: 0 };
+      const recs = subset.map((p: any) => {
+        const b = classifyProject(p) as keyof typeof counts;
+        counts[b] += 1;
+        return {
+          id: p.id,
+          code: p.id,
+          entity_type: 'PROJECT',
+          title: p.title_en,
+          district: distMap[p.district_id] || p.district_id,
+          department: deptMap[p.department_id] || p.department_id,
+          status: p.status,
+          severity: b.toUpperCase(),
+          owner: p.primary_contact?.title_en || owner,
+          due_or_metric: `Fin ${p.financial_progress_pct}% / Phy ${p.physical_progress_pct}% · ★ ${p.avg_rating}`,
+          drill_route: `/official/dossier/PROJECT/${p.id}`,
+          public_route: `/vetri/${p.id}`,
+        };
+      });
+      const tot = counts.critical + counts.warning + counts.on_track + counts.completed;
+      categories.push({
+        slug,
+        title,
+        owner,
+        has_data: tot > 0,
+        total: tot > 0 ? tot : null,
+        critical: tot > 0 ? counts.critical : null,
+        warning: tot > 0 ? counts.warning : null,
+        on_track: tot > 0 ? counts.on_track : null,
+        completed: tot > 0 ? counts.completed : null,
+        pending_decisions: tot > 0 ? counts.critical : null,
+        status: catStatus(tot, counts.critical, counts.warning, tot > 0),
+        data_source: 'Vetri TN Projects Registry (Synthetic Demo)',
+        unavailable_reason: tot > 0 ? null : `No projects in current scope for ${title}.`,
+      });
+      categoryRecords[slug] = recs;
+    }
+
+    // 3. Department Administration
+    if (!effDist) {
+      const daCounts = { critical: 0, warning: 0, on_track: 0, completed: 0 };
+      const daRecs: any[] = [];
+      for (const x of crossCases) {
+        const b = (x.status === 'CLOSED' ? 'completed' : 'critical') as keyof typeof daCounts;
+        daCounts[b] += 1;
+        daRecs.push({
+          id: x.id,
+          code: x.id,
+          entity_type: 'CROSS_DEPT_CASE',
+          title: x.title,
+          district: 'Statewide',
+          department: deptMap[x.lead_department_id] || x.lead_department_id,
+          status: x.status,
+          severity: b.toUpperCase(),
+          owner: deptMap[x.lead_department_id] || x.lead_department_id,
+          due_or_metric: `Escalation: ${x.escalation_level || 'STATE'}`,
+          drill_route: '/official/accountability',
+        });
+      }
+      for (const dr of directives) {
+        const b = (dr.stage === 'EVIDENCE_VERIFIED_CLOSED' ? 'completed' : dr.readiness_status === 'PENDING_INPUT' ? 'warning' : 'on_track') as keyof typeof daCounts;
+        daCounts[b] += 1;
+        daRecs.push({
+          id: dr.id,
+          code: dr.directive_code,
+          entity_type: 'DIRECTIVE',
+          title: dr.title,
+          district: 'Statewide',
+          department: dr.assigned_position_id || 'Secretariat',
+          status: dr.stage,
+          severity: b.toUpperCase(),
+          owner: dr.assigned_position_id || 'Assigned Nodal Position',
+          due_or_metric: `Due ${(dr.due_date || '').slice(0, 10)}`,
+          drill_route: '/official/nodal',
+        });
+      }
+      const daTot = daCounts.critical + daCounts.warning + daCounts.on_track + daCounts.completed;
+      categories.push({
+        slug: 'dept_administration',
+        title: 'Department Administration & Blockers',
+        owner: 'Chief Secretary / Secretariat',
+        has_data: daTot > 0,
+        total: daTot,
+        ...daCounts,
+        pending_decisions: daCounts.critical + daCounts.warning,
+        status: catStatus(daTot, daCounts.critical, daCounts.warning, daTot > 0),
+        data_source: 'Directives & Cross-Dept Cases (Synthetic Demo)',
+      });
+      categoryRecords.dept_administration = daRecs;
+    }
+
+    // 4. Data Operations & Hygiene
+    if (!effDist && !effDept) {
+      const doCounts = { critical: 0, warning: 0, on_track: 0, completed: 0 };
+      const doRecs: any[] = [];
+      for (const s of dataSources) {
+        const b = (s.status === 'FAILED' ? 'critical' : s.status === 'DELAYED' ? 'warning' : 'on_track') as keyof typeof doCounts;
+        doCounts[b] += 1;
+        doRecs.push({
+          id: s.id,
+          code: s.id,
+          entity_type: 'DATA_SOURCE',
+          title: s.system_name,
+          district: 'Statewide',
+          department: deptMap[s.department_id] || s.department_id,
+          status: s.status,
+          severity: b.toUpperCase(),
+          owner: s.steward_name,
+          due_or_metric: `${s.frequency} · ${s.record_count.toLocaleString('en-IN')} records`,
+          drill_route: '/official/accountability',
+        });
+      }
+      for (const h of hygiene) {
+        const b = (h.status !== 'OPEN' ? 'completed' : h.exception_type === 'GHOST_VACANCY' ? 'critical' : 'warning') as keyof typeof doCounts;
+        doCounts[b] += 1;
+        doRecs.push({
+          id: h.id,
+          code: h.id,
+          entity_type: 'DATA_HYGIENE',
+          title: `${h.exception_type}: ${h.entity_id}`,
+          district: 'Statewide',
+          department: 'DPMU Data Operations',
+          status: h.status,
+          severity: b.toUpperCase(),
+          owner: 'DPMU Admin',
+          due_or_metric: h.entity_type,
+          drill_route: '/official/cms',
+        });
+      }
+      const doTot = doCounts.critical + doCounts.warning + doCounts.on_track + doCounts.completed;
+      categories.push({
+        slug: 'data_operations',
+        title: 'Data Operations & Hygiene',
+        owner: 'TNeGA / DPMU',
+        has_data: doTot > 0,
+        total: doTot,
+        ...doCounts,
+        pending_decisions: doCounts.critical,
+        status: catStatus(doTot, doCounts.critical, doCounts.warning, doTot > 0),
+        data_source: 'Data Sources & Hygiene Scanner (Synthetic Demo)',
+      });
+      categoryRecords.data_operations = doRecs;
+
+      const unavailable = [
+        ['land_revenue', 'Land & Revenue', 'Revenue & Disaster Management Dept', 'No integrated Land Acquisition / Revenue case feed connected yet.'],
+        ['finance_expenditure', 'Finance & Expenditure', 'Finance Department (IFHRMS)', 'IFHRMS / Treasury expenditure feed not yet connected.'],
+        ['agriculture_farmers', 'Agriculture & Farmers', 'Agriculture & Farmers Welfare Dept', 'Agriculture & Farmers Welfare operational dataset not onboarded.'],
+        ['women_child', 'Women & Child Development', 'Social Welfare & Women Empowerment Dept', 'Social Welfare & Women Empowerment feed not connected.'],
+        ['police_safety', 'Police & Public Safety', 'Home Department (Authorized Aggregates)', 'Authorized aggregate Police/CCTNS escalation feed not connected.'],
+        ['govt_litigation', 'Government Litigation', 'Law Department / Advocate General Office', 'Court case / Government Litigation tracker not connected.'],
+      ] as const;
+      for (const [slug, title, owner, reason] of unavailable) {
+        categories.push({
+          slug,
+          title,
+          owner,
+          has_data: false,
+          total: null,
+          critical: null,
+          warning: null,
+          on_track: null,
+          completed: null,
+          pending_decisions: null,
+          status: 'UNAVAILABLE',
+          data_source: 'Not connected',
+          unavailable_reason: reason,
+        });
+        categoryRecords[slug] = [];
+      }
+    }
+
+    const avail = categories.filter((c) => c.has_data);
+    const totals = {
+      total: avail.reduce((a, c) => a + c.total, 0),
+      critical: avail.reduce((a, c) => a + c.critical, 0),
+      warning: avail.reduce((a, c) => a + c.warning, 0),
+      on_track: avail.reduce((a, c) => a + c.on_track, 0),
+      completed: avail.reduce((a, c) => a + c.completed, 0),
+      awaiting_decision: avail.reduce((a, c) => a + c.pending_decisions, 0),
+      categories_connected: avail.length,
+      categories_unavailable: categories.filter((c) => !c.has_data).length,
+    };
+
+    const immediate: any[] = [];
+    for (const c of avail) {
+      for (const r of categoryRecords[c.slug] || []) {
+        if (r.severity === 'CRITICAL' || r.severity === 'WARNING') {
+          immediate.push({
+            id: r.id,
+            code: r.code,
+            entity_type: r.entity_type,
+            title: r.title,
+            category_slug: c.slug,
+            category_label: c.title,
+            severity: r.severity,
+            department: r.department,
+            district: r.district,
+            owner: r.owner,
+            due_or_age: r.due_or_metric,
+            next_action: ['DEMAND', 'PROJECT'].includes(r.entity_type) ? 'Open Dossier' : 'Review & Resolve',
+            drill_route: r.drill_route,
+          });
+        }
+      }
+    }
+    immediate.sort((a, b) => (a.severity === b.severity ? a.code.localeCompare(b.code) : a.severity === 'CRITICAL' ? -1 : 1));
+
+    let roleMetrics: any[] = [];
+    if (role === 'NODAL_OFFICER') {
+      const overdue = demands.filter((d: any) => d.sla_breached).length;
+      const completed = demands.filter((d: any) => ['ATR_PUBLISHED', 'CLOSED'].includes(d.lifecycle_status)).length;
+      roleMetrics = [
+        { label: 'Assigned Tasks', value: demands.length, status: 'NORMAL' },
+        { label: 'Overdue (SLA)', value: overdue, status: overdue ? 'CRITICAL' : 'NORMAL' },
+        { label: 'In Progress', value: demands.length - completed, status: demands.length - completed ? 'WARNING' : 'NORMAL' },
+        { label: 'Completed / ATR', value: completed, status: 'NORMAL' },
+      ];
+    } else if (role === 'AI_MODERATOR') {
+      const pend = modItems.filter((m: any) => !m.human_decision).length;
+      const appeals = modItems.filter((m: any) => m.appeal_status === 'REQUESTED').length;
+      roleMetrics = [
+        { label: 'Pending Review', value: pend, status: pend ? 'WARNING' : 'NORMAL' },
+        { label: 'Citizen Appeals', value: appeals, status: appeals ? 'CRITICAL' : 'NORMAL' },
+        { label: 'Reviewed', value: modItems.length - pend, status: 'NORMAL' },
+        { label: 'Total Evaluated', value: modItems.length, status: 'NORMAL' },
+      ];
+    } else if (role === 'LA_SECRETARIAT') {
+      const elig = demands.filter((d: any) => d.signature_count >= 500000).length;
+      const approaching = demands.filter((d: any) => d.signature_count >= 400000 && d.signature_count < 500000).length;
+      const tier1 = demands.filter((d: any) => d.signature_count >= 10000).length;
+      roleMetrics = [
+        { label: 'Eligible (>=5L Debate)', value: elig, status: elig ? 'CRITICAL' : 'NORMAL' },
+        { label: 'Approaching 5L', value: approaching, status: approaching ? 'WARNING' : 'NORMAL' },
+        { label: 'Tier-1 (>=10K)', value: tier1, status: 'NORMAL' },
+      ];
+    } else if (['DEPT_ADMIN_DPMU', 'CONTENT_ADMIN'].includes(role)) {
+      const healthySrc = dataSources.filter((s) => s.status === 'HEALTHY').length;
+      const issueSrc = dataSources.filter((s) => s.status !== 'HEALTHY').length;
+      const openHyg = hygiene.filter((h: any) => h.status === 'OPEN').length;
+      roleMetrics = [
+        { label: 'Healthy Feeds', value: healthySrc, status: 'NORMAL' },
+        { label: 'Delayed / Failed Feeds', value: issueSrc, status: issueSrc ? 'CRITICAL' : 'NORMAL' },
+        { label: 'Open Hygiene Flags', value: openHyg, status: openHyg ? 'WARNING' : 'NORMAL' },
+        { label: 'Managed Projects', value: projects.length, status: 'NORMAL' },
+      ];
+    } else {
+      roleMetrics = [
+        { label: 'Total Tracked', value: totals.total, status: 'NORMAL' },
+        { label: 'Critical', value: totals.critical, status: totals.critical ? 'CRITICAL' : 'NORMAL' },
+        { label: 'Warning', value: totals.warning, status: totals.warning ? 'WARNING' : 'NORMAL' },
+        { label: 'On Track', value: totals.on_track, status: 'NORMAL' },
+        { label: 'Completed', value: totals.completed, status: 'NORMAL' },
+        { label: 'Awaiting Decision', value: totals.awaiting_decision, status: totals.awaiting_decision ? 'WARNING' : 'NORMAL' },
+      ];
+    }
+
+    const basePayload = {
+      scope: {
+        role,
+        district_id: effDist,
+        department_id: effDept,
+        label: effDist ? `District: ${distMap[effDist] || effDist}` : effDept ? `Department: ${deptMap[effDept] || effDept}` : 'Statewide (38 Districts)',
+      },
+      is_demo: true,
+      data_classification: 'SYNTHETIC_DEMO',
+      reporting_period: 'Current Live Snapshot (FY 2026-27)',
+      last_updated: new Date().toISOString(),
+      data_source: 'Vetri TN Demo Operational Store (Synthetic Fixtures)',
+      counting_rule: 'Mutually exclusive per-category buckets: Total = Critical + Warning + On Track + Completed. Awaiting Decision is a non-additive action subset.',
+      statewide_status: totals,
+      role_metrics: roleMetrics,
+      categories,
+      immediate_attention: immediate,
+    };
+
+    if (cleanPath === '/cockpit/command-summary') {
+      return basePayload as T;
+    }
+
+    const slug = decodeURIComponent(cleanPath.replace('/cockpit/category/', ''));
+    const cat = categories.find((c) => c.slug === slug);
+    if (!cat) throw new Error(`Category '${slug}' not found in your authorized scope.`);
+    const records = categoryRecords[slug] || [];
+    const deptCounts: Record<string, number> = {};
+    const distCounts: Record<string, number> = {};
+    for (const r of records) {
+      deptCounts[r.department] = (deptCounts[r.department] || 0) + 1;
+      distCounts[r.district] = (distCounts[r.district] || 0) + 1;
+    }
+    return {
+      scope: basePayload.scope,
+      is_demo: true,
+      data_classification: basePayload.data_classification,
+      reporting_period: basePayload.reporting_period,
+      last_updated: basePayload.last_updated,
+      counting_rule: basePayload.counting_rule,
+      category: cat,
+      records,
+      department_breakdown: Object.entries(deptCounts).map(([name, count]) => ({ name, count })),
+      district_breakdown: Object.entries(distCounts).map(([name, count]) => ({ name, count })),
+    } as T;
+  }
+
   if (cleanPath === '/cockpit/analytics/district-gaps') {
     const role = currentUser?.role;
     const dists = role === 'DISTRICT_COLLECTOR' && currentUser?.district_id
@@ -673,16 +1077,39 @@ export async function handleOfflineRequest<T>(path: string, options: RequestInit
 
   // Phase B endpoints
   if (cleanPath === '/analytics/executive') {
+    const role = currentUser?.role || 'EXECUTIVE_VIEWER';
+    const effDist = role === 'DISTRICT_COLLECTOR' ? currentUser?.district_id : null;
+    const effDept = ['NODAL_OFFICER', 'DEPT_ADMIN_DPMU', 'CONTENT_ADMIN'].includes(role) ? currentUser?.department_id : null;
+    const scopedDemands = db.demands.filter((d: any) => (!effDist || d.district_id === effDist) && (!effDept || d.department_id === effDept));
+    const scopedProjects = db.projects.filter((p: any) => (!effDist || p.district_id === effDist) && (!effDept || p.department_id === effDept));
+    const scopedFeedbacks = db.feedbacks.filter((f: any) => scopedProjects.some((p: any) => p.id === f.target_id));
+    const slaBreached = scopedDemands.filter((d: any) => d.sla_breached).length;
+    const tier1 = scopedDemands.filter((d: any) => d.signature_count >= 10000).length;
+    const tier2 = scopedDemands.filter((d: any) => d.signature_count >= 500000).length;
+    const criticalGaps = scopedProjects.filter((p: any) => !['COMPLETED', 'ARCHIVED'].includes(p.status) && ((p.financial_progress_pct - p.physical_progress_pct) >= 20 || (p.avg_rating > 0 && p.avg_rating < 2.5))).length + slaBreached;
     return {
-      scope_role: currentUser?.role || 'EXECUTIVE_VIEWER',
+      scope_role: role,
+      is_demo: true,
       sla_confirmed: false,
       sla_note: 'SLA not confirmed (Q-003) — showing indicative operational breach counts only.',
-      kpis: { active_demands: db.demands.length, sla_breached: 2, tier1_10k_petitions: 2, tier2_5l_petitions: 1, published_atrs: db.atrs.length, open_critical_gaps: 5 },
-      sentiment_aggregate: { positive: 1, neutral: 0, negative: 1 },
+      kpis: {
+        active_demands: scopedDemands.length,
+        sla_breached: slaBreached,
+        tier1_10k_petitions: tier1,
+        tier2_5l_petitions: tier2,
+        published_atrs: db.atrs.filter((a: any) => scopedDemands.some((d: any) => d.id === a.demand_id)).length,
+        open_critical_gaps: criticalGaps,
+      },
+      sentiment_aggregate: {
+        positive: scopedFeedbacks.filter((f: any) => f.stance === 'SUPPORT').length,
+        neutral: scopedFeedbacks.filter((f: any) => !['SUPPORT', 'OPPOSE'].includes(f.stance)).length,
+        negative: scopedFeedbacks.filter((f: any) => f.stance === 'OPPOSE').length,
+      },
       metrics_dictionary: [
-        { id: 'AN-001', name: 'Total Active Demands', formula: 'COUNT(approved demands)', owner: 'Mudhalvarin Mugavari' },
+        { id: 'AN-001', name: 'Total Active Demands', formula: 'COUNT(scoped demands)', owner: 'Mudhalvarin Mugavari' },
         { id: 'AN-002', name: '10K Tier-1 Petitions', formula: 'COUNT(signatures >= 10000)', owner: 'Mudhalvarin Mugavari' },
         { id: 'AN-003', name: '5L Assembly Petitions', formula: 'COUNT(signatures >= 500000)', owner: 'Legislative Assembly Secretariat' },
+        { id: 'AN-005', name: 'SLA Breached', formula: 'COUNT(sla_breached = true)', owner: 'Department Nodal Officer' },
       ],
     } as T;
   }

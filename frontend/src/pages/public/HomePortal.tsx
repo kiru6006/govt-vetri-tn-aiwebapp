@@ -53,16 +53,11 @@ export const HomePortal: React.FC = () => {
           </span>
         </div>
 
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+        <h1 className="text-lg sm:text-xl font-bold text-slate-900">
           {lang === 'ta'
-            ? 'அரசு திட்டங்களை கண்காணியுங்கள், குறைகளை தீர்வுக்கு கொண்டு செல்லுங்கள்'
-            : 'Track Public Projects, Highlight Gaps & Escalate Citizen Demands'}
+            ? 'அரசு திட்டங்கள் & மக்கள் அரங்கம் — கண்காணிப்பு மற்றும் கோரிக்கை தளம்'
+            : 'Vetri Tamil Nadu & Makkal Arangam — Projects, Gaps & Petitions'}
         </h1>
-        <p className="text-sm text-slate-600 mt-1.5 max-w-3xl">
-          {lang === 'ta'
-            ? 'துறை பெயர் தெரிய வேண்டிய அவசியமில்லை — உங்கள் பகுதி பிரச்சனையை தமிழ், ஆங்கிலம் அல்லது தங்க்ளிஷில் தேடுங்கள்.'
-            : 'No need to guess which department owns a road, water tank, or school. Search in plain English, Tamil, or Tanglish, link directly to live projects, and build verified citizen momentum.'}
-        </p>
 
         <form onSubmit={handleSearch} className="mt-4 flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">

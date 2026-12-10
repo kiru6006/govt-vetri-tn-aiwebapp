@@ -23,12 +23,7 @@ export const VetriDirectory: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Vetri Tamil Nadu — Schemes &amp; Projects Directory</h1>
-          <p className="text-xs text-slate-600 mt-0.5">
-            Transparent physical vs financial progress, verified citizen ratings, and 1-year auto-archive compliance.
-          </p>
-        </div>
+        <h1 className="text-lg sm:text-xl font-bold text-slate-900">Vetri Tamil Nadu — Projects Directory</h1>
       </div>
 
       {/* Filter Bar */}
@@ -102,12 +97,10 @@ export const VetriDirectory: React.FC = () => {
                     </div>
                   </div>
 
-                  <Link to={`/vetri/${p.id}`} className="font-bold text-slate-900 hover:text-[#0B3D91] text-base leading-snug block">
+                  <Link to={`/vetri/${p.id}`} className="font-bold text-slate-900 hover:text-[#0B3D91] text-sm sm:text-base leading-snug block">
                     {lang === 'ta' ? p.title_ta : p.title_en}
                   </Link>
-                  <p className="text-xs text-slate-600 mt-1 line-clamp-2">
-                    {lang === 'ta' ? p.summary_ta : p.summary_en}
-                  </p>
+                  <div className="text-[11px] text-slate-500 mt-0.5 truncate">{p.department_name_en}</div>
 
                   <div className="mt-3 grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-2.5 text-xs tabular-nums border border-slate-100">
                     <div>

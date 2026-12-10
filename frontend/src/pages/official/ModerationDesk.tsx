@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ShieldAlert, X } from 'lucide-react';
 import { api } from '../../services/api/client';
 import { useAuthStore, useToastStore } from '../../store/useAppStore';
+import { CompactDataTable, StatusBadge, StatusMetric } from '../../components/command/CommandPrimitives';
 
 export const ModerationDesk: React.FC = () => {
   const { user } = useAuthStore();
@@ -20,6 +21,7 @@ export const ModerationDesk: React.FC = () => {
     try {
       await api.decideModeration(id, decision, `Reviewed by ${user?.full_name}`);
       qc.invalidateQueries({ queryKey: ['mod-queue'] });
+      qc.invalidateQueries({ queryKey: ['command-summary'] });
       push(`Moderation item ${decision}`, 'success');
     } catch (e: any) {
       push(e.message, 'error');
@@ -28,74 +30,71 @@ export const ModerationDesk: React.FC = () => {
 
   if (!allowed) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-600">
-        Switch to <strong>AI Moderator (HITL)</strong> or <strong>Super Admin</strong> via Demo Role Switcher.
+      <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-600">
+        Select <strong>AI Moderator</strong> or <strong>Super Admin</strong> role.
       </div>
     );
   }
 
+  const pending = queue.filter((q: any) => !q.human_decision).length;
+  const appeals = queue.filter((q: any) => q.appeal_status === 'REQUESTED').length;
+  const highRisk = queue.filter((q: any) => q.decision === 'AUTO_REJECTED').length;
+  const reviewed = queue.length - pending;
+
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900 inline-flex items-center gap-2">
-          <ShieldAlert className="w-5 h-5 text-amber-600" />
-          AI Moderation &amp; Citizen Appeal Desk (HITL)
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-lg sm:text-xl font-bold text-slate-900 inline-flex items-center gap-2">
+          <ShieldAlert className="w-5 h-5 text-[#92400E]" />
+          Moderation &amp; Appeals Desk (HITL)
         </h1>
-        <p className="text-xs text-slate-600 mt-0.5">
-          Art. 19(1)(a) Guardrail: Criticism of government schemes/officials MUST be approved. Reject strictly for threats, obscenity, or hate speech.
-        </p>
+        <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">
+          Art. 19(1)(a) Policy: Approve civic criticism · Reject threats/obscenity only
+        </span>
       </div>
 
-      <div className="space-y-3">
-        {queue.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-500">
-            Moderation queue is clear.
-          </div>
-        ) : (
-          queue.map((item: any) => (
-            <div key={item.id} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono font-bold text-slate-600">{item.id}</span>
-                  <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">{item.decision}</span>
-                  {item.reason_code && <span className="px-2 py-0.5 rounded bg-red-100 text-red-900 font-semibold">{item.reason_code}</span>}
-                  {item.appeal_status === 'REQUESTED' && (
-                    <span className="px-2 py-0.5 rounded bg-blue-100 text-[#0B3D91] font-bold">CITIZEN APPEAL (7d SLA)</span>
-                  )}
-                </div>
-                <span className="text-slate-500">Lang: {item.detected_language} · Conf: {Math.round(item.confidence_score * 100)}%</span>
-              </div>
-
-              <p className="text-sm text-slate-800 bg-slate-50 p-3 rounded-xl border border-slate-100">{item.snippet || '(Content snippet)'}</p>
-              {item.appeal_reason && (
-                <div className="text-xs text-[#0B3D91] bg-blue-50 p-2 rounded-lg">
-                  <strong>Citizen Appeal Reason:</strong> {item.appeal_reason}
-                </div>
-              )}
-
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <span className="text-xs text-slate-500">Human Decision: <strong>{item.human_decision || 'Pending'}</strong></span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleDecide(item.id, 'APPROVED')}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1"
-                  >
-                    <Check className="w-3.5 h-3.5" /> Approve &amp; Publish
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDecide(item.id, 'REJECTED')}
-                    className="px-3 py-1.5 rounded-lg bg-red-700 text-white text-xs font-semibold inline-flex items-center gap-1"
-                  >
-                    <X className="w-3.5 h-3.5" /> Uphold Rejection
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))
-        )}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <StatusMetric label="Pending Review" value={pending} status={pending ? 'WARNING' : 'NORMAL'} />
+        <StatusMetric label="Citizen Appeals" value={appeals} status={appeals ? 'CRITICAL' : 'NORMAL'} />
+        <StatusMetric label="High-Risk Flagged" value={highRisk} status={highRisk ? 'CRITICAL' : 'NORMAL'} />
+        <StatusMetric label="Reviewed" value={reviewed} />
       </div>
+
+      <CompactDataTable
+        headers={['Item / Snippet', 'Reason', 'Lang / Conf', 'Outcome', 'Actions']}
+        rows={queue.map((item: any) => [
+          <div key="s" className="max-w-md">
+            <div className="font-mono text-[10px] text-slate-500">{item.id} · {item.entity_type}</div>
+            <div className="text-slate-900 font-medium line-clamp-2">{item.snippet || '(Content snippet)'}</div>
+            {item.appeal_reason && (
+              <div className="text-[11px] text-[#0B3D91] mt-0.5">Appeal: {item.appeal_reason}</div>
+            )}
+          </div>,
+          <div key="r" className="space-y-1">
+            <StatusBadge status={item.decision === 'AUTO_REJECTED' ? 'CRITICAL' : 'WARNING'} compact />
+            {item.reason_code && <div className="font-mono text-[10px] text-slate-600">{item.reason_code}</div>}
+          </div>,
+          <span key="l" className="tabular-nums text-slate-600">{item.detected_language} · {Math.round((item.confidence_score || 0) * 100)}%</span>,
+          <span key="o" className="font-semibold text-slate-800">{item.human_decision || 'Pending'}</span>,
+          <div key="a" className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleDecide(item.id, 'APPROVED')}
+              className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold inline-flex items-center gap-1"
+            >
+              <Check className="w-3 h-3" /> Approve
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDecide(item.id, 'REJECTED')}
+              className="px-2.5 py-1 rounded-lg bg-red-700 text-white font-semibold inline-flex items-center gap-1"
+            >
+              <X className="w-3 h-3" /> Reject
+            </button>
+          </div>,
+        ])}
+        emptyText="Moderation queue is clear."
+      />
     </div>
   );
 };

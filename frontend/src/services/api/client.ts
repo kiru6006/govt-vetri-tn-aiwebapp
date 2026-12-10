@@ -93,6 +93,8 @@ export const api = {
   getNotifications: () => request<any[]>('/linking/notifications'),
 
   // Cockpit & Gap Highlighter
+  getCommandSummary: () => request<any>('/cockpit/command-summary'),
+  getCategoryDetail: (slug: string) => request<any>(`/cockpit/category/${encodeURIComponent(slug)}`),
   getAttentionQueue: (params: Record<string, string> = {}) => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => Boolean(v))).toString();
     return request<any>(`/cockpit/attention-queue${qs ? `?${qs}` : ''}`);

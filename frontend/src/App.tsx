@@ -23,6 +23,7 @@ import { AssemblyQueue } from './pages/official/AssemblyQueue';
 import { ExecutiveAnalyticsPage } from './pages/official/ExecutiveAnalyticsPage';
 import { AdminConsolePage } from './pages/official/AdminConsolePage';
 import { AccountabilityHubPage } from './pages/official/AccountabilityHubPage';
+import { ExpandedCategoryPage } from './pages/official/ExpandedCategoryPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -52,6 +53,7 @@ export function App() {
 
             {/* Official Action Cockpit Workspace (Capability Route-Guarded) */}
             <Route path="/official/cockpit" element={<RouteGuard capability="cockpit:read"><ActionCockpit /></RouteGuard>} />
+            <Route path="/official/category/:slug" element={<RouteGuard capability="cockpit:read"><ExpandedCategoryPage /></RouteGuard>} />
             <Route path="/official/executive" element={<RouteGuard capability="analytics:read"><ExecutiveAnalyticsPage /></RouteGuard>} />
             <Route path="/official/dossier/:entityType/:entityId" element={<RouteGuard capability="dossier:read"><GapDossierPage /></RouteGuard>} />
             <Route path="/official/nodal" element={<RouteGuard capability="nodal:inbox"><NodalWorkspace /></RouteGuard>} />

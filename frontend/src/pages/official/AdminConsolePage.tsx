@@ -65,13 +65,10 @@ export const AdminConsolePage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-slate-900 inline-flex items-center gap-2">
+        <h1 className="text-lg sm:text-xl font-bold text-slate-900 inline-flex items-center gap-2">
           <Sliders className="w-5 h-5 text-[#0B3D91]" />
-          Platform Governance, Feature Flags &amp; Audit Console
+          Platform Governance &amp; Audit Console
         </h1>
-        <p className="text-xs text-slate-600">
-          Append-only hash-chained Audit Log · Feature Flags · CERT-In 6-Hour Breach Register · Outbox Replay · AI Drift.
-        </p>
       </div>
 
       <div className="flex flex-wrap gap-2 text-xs">

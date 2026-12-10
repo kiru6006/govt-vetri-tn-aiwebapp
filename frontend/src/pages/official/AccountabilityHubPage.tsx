@@ -80,10 +80,7 @@ export const AccountabilityHubPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Accountability Graph, Cross-Dept Execution &amp; Field Verification</h1>
-        <p className="text-xs text-slate-600">
-          Evidence classes E1–E6 · Inter-departmental blockers · Executive Decision Register · Data-source health · Offline-safe field inspections.
-        </p>
+        <h1 className="text-lg sm:text-xl font-bold text-slate-900">Accountability, Blockers &amp; Field Verification</h1>
       </div>
 
       <div className="flex flex-wrap gap-2 text-xs">
