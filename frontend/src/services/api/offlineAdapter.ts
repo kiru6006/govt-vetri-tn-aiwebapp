@@ -584,5 +584,53 @@ export async function handleOfflineRequest<T>(path: string, options: RequestInit
     return { id, human_decision: body.decision } as T;
   }
 
+  // Phase A Compliance & DPDP endpoints
+  if (cleanPath === '/config/grievance-officer') {
+    return { name: 'State Data Protection & Grievance Officer (Pending GoTN Notification)', email: 'grievance.vetri@tn.gov.in', phone: '044-2567-1100', app_env: 'development', demo_mode_active: true } as T;
+  }
+  if (cleanPath === '/auth/verify-non-aadhaar') {
+    return { access_token: 'demo-non-aadhaar', verified: true, role: 'CITIZEN_VERIFIED', provider: `NON_AADHAAR_${body.id_type}` } as T;
+  }
+  if (cleanPath === '/auth/activity') {
+    return [{ id: 'AUD-1', action: 'DEMO_ROLE_SWITCH', entity_type: 'USER', entity_id: currentUser?.id || 'USR', created_at: new Date().toISOString() }] as T;
+  }
+  if (cleanPath === '/admin/feature-flags' && method === 'GET') {
+    db.featureFlags = db.featureFlags || [
+      { key: 'GUEST_SUBMISSION_ENABLED', value: false, description: 'Allow unauthenticated guest submissions' },
+      { key: 'AADHAAR_EKYC_ENABLED', value: false, description: 'Enable live UIDAI Aadhaar e-KYC' },
+      { key: 'EMAIL_ENABLED', value: false, description: 'Enable outbound email alerts' },
+      { key: 'WHATSAPP_ENABLED', value: false, description: 'Enable WhatsApp notifications' },
+      { key: 'ASSEMBLY_EXPORT_ENABLED', value: false, description: 'Enable 5L Assembly Secretariat export' },
+    ];
+    return db.featureFlags as T;
+  }
+  if (cleanPath.startsWith('/admin/feature-flags/') && method === 'PUT') {
+    const k = cleanPath.split('/').pop();
+    db.featureFlags = db.featureFlags || [];
+    const f = db.featureFlags.find((x: any) => x.key === k);
+    if (f) f.value = body.value;
+    saveDB(db);
+    return { key: k, value: body.value } as T;
+  }
+  if (cleanPath === '/privacy/requests' && method === 'POST') {
+    db.dpdpRequests = db.dpdpRequests || [];
+    const req = { id: `DPDP-${Date.now().toString().slice(-5)}`, request_type: body.request_type, description: body.description, status: 'OPEN', due_date: '2027-01-10', created_at: new Date().toISOString() };
+    db.dpdpRequests.unshift(req);
+    saveDB(db);
+    return req as T;
+  }
+  if (cleanPath === '/privacy/requests' && method === 'GET') return (db.dpdpRequests || []) as T;
+  if (cleanPath === '/admin/breaches' && method === 'GET') return (db.breaches || []) as T;
+  if (cleanPath === '/admin/breaches' && method === 'POST') {
+    db.breaches = db.breaches || [];
+    const b = { id: `INC-${Date.now().toString().slice(-5)}`, ...body, cert_in_due_at: new Date(Date.now() + 6 * 3600e3).toISOString(), status: 'OPEN' };
+    db.breaches.unshift(b);
+    saveDB(db);
+    return b as T;
+  }
+  if (cleanPath === '/admin/audit-logs') {
+    return [{ id: 'AUD-DEMO-1', actor_role: 'SUPER_ADMIN', action: 'SYSTEM_BOOT', entity_type: 'PLATFORM', entity_id: 'VETRI-TN', entry_hash: 'sha256:verified', created_at: new Date().toISOString() }] as T;
+  }
+
   return {} as T;
 }

@@ -132,4 +132,23 @@ export const api = {
   getModerationQueue: () => request<any[]>('/ai/moderation/queue'),
   decideModeration: (id: string, decision: 'APPROVED' | 'REJECTED', notes?: string) =>
     request<any>(`/ai/moderation/${id}/decide`, { method: 'POST', body: JSON.stringify({ decision, notes }) }),
+
+  // Phase A: Compliance, DPDP, Feature Flags, Audit & Non-Aadhaar
+  getGrievanceOfficer: () => request<any>('/config/grievance-officer'),
+  verifyNonAadhaar: (id_type: string, id_number_last4: string) =>
+    request<any>('/auth/verify-non-aadhaar', { method: 'POST', body: JSON.stringify({ id_type, id_number_last4 }) }),
+  getUserActivity: () => request<any[]>('/auth/activity'),
+  getFeatureFlags: () => request<any[]>('/admin/feature-flags'),
+  updateFeatureFlag: (key: string, value: boolean) =>
+    request<any>(`/admin/feature-flags/${key}`, { method: 'PUT', body: JSON.stringify({ value }) }),
+  createDpdpRequest: (payload: { request_type: string; description: string }) =>
+    request<any>('/privacy/requests', { method: 'POST', body: JSON.stringify(payload) }),
+  listDpdpRequests: () => request<any[]>('/privacy/requests'),
+  getBreaches: () => request<any[]>('/admin/breaches'),
+  createBreach: (payload: { title: string; severity: string; summary: string }) =>
+    request<any>('/admin/breaches', { method: 'POST', body: JSON.stringify(payload) }),
+  getAuditLogs: (params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => Boolean(v))).toString();
+    return request<any[]>(`/admin/audit-logs${qs ? `?${qs}` : ''}`);
+  },
 };

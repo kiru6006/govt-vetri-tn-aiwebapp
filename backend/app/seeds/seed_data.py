@@ -496,5 +496,78 @@ def seed_all(db: Session) -> None:
         )
     )
 
+    # Seed Feature Flags (all gated off by default per BRD §11.7)
+    from app.models.entities import (
+        ContentPageVersion,
+        CrossDepartmentCase,
+        DataSource,
+        DecisionRecord,
+        EvidenceRecord,
+        FeatureFlag,
+    )
+
+    flags = [
+        ("GUEST_SUBMISSION_ENABLED", False, "Allow unauthenticated guest submissions (default OFF per GO anti-anonymity)"),
+        ("AADHAAR_EKYC_ENABLED", False, "Enable live UIDAI Aadhaar e-KYC gateway (non-Aadhaar fallback active when OFF)"),
+        ("EMAIL_ENABLED", False, "Enable outbound email notifications"),
+        ("WHATSAPP_ENABLED", False, "Enable WhatsApp Business notifications (pending GoTN approval)"),
+        ("ASSEMBLY_EXPORT_ENABLED", False, "Enable 5-Lakh petition export to Legislative Assembly Secretariat"),
+    ]
+    for k, v, desc in flags:
+        db.add(FeatureFlag(key=k, value=v, description=desc, changed_by="SYSTEM"))
+
+    # Seed Evidence Provenance (E1-E6), Cross-Dept Blocker Case, Decision Register, Data Sources & CMS Version
+    db.add(
+        EvidenceRecord(
+            id="EVD-001", entity_type="PROJECT", entity_id="VTN-PRJ-2026-001",
+            evidence_class="E2", source_dept="TWAD Board / MAWS", source_ref="TWAD-PRG-2026-Q3-MDU",
+            verified_at=_iso_days_ago(4), integrity_hash=hash_salted("TWAD-PRG-2026-Q3-MDU"),
+        )
+    )
+    db.add(
+        CrossDepartmentCase(
+            id="XDC-001",
+            title="Avinashi–Neelambur Stormwater Drain & TANGEDCO Utility Shifting Blocker",
+            lead_department_id="DEPT-HWY",
+            lead_position_id="POS-NODAL-HWY-CBE",
+            supporting_dept_ids_json=json.dumps(["DEPT-REV", "DEPT-MAWS"]),
+            blocker_summary="14 HT electric poles and 2 stormwater culverts require joint TANGEDCO + Revenue clearance before monsoon.",
+            recovery_plan="Joint site inspection on Monday; 15-day shifting schedule per G.O.(Ms) No. 88.",
+            escalation_level="SECRETARY",
+            status="OPEN",
+        )
+    )
+    db.add(
+        DecisionRecord(
+            id="DEC-001",
+            meeting_ref="CS-REVIEW-2026-W49",
+            authority_position_id="POS-CMO-SEC",
+            issue="Sellur 18LL Overhead Tank uncommissioned despite 92% financial progress",
+            decision="Direct TWAD Nodal Officer & Madurai Collector to complete valve testing and publish commissioning date within 7 days.",
+            conditions="Geo-tagged field verification mandatory before closing linked Makkal Arangam demands.",
+            next_review_date=_iso_days_ahead(7),
+            linked_directive_id="DIR-001",
+        )
+    )
+    db.add_all([
+        DataSource(id="DS-TWAD", system_name="TWAD Water Works MIS", department_id="DEPT-MAWS", steward_name="DD Statistics, MAWS", frequency="DAILY", last_success_at=_iso_days_ago(1), record_count=1420, status="HEALTHY"),
+        DataSource(id="DS-HWY", system_name="TN Highways Project Tracker", department_id="DEPT-HWY", steward_name="SE Planning, Highways", frequency="WEEKLY", last_success_at=_iso_days_ago(19), record_count=840, status="DELAYED"),
+        DataSource(id="DS-SED", system_name="EMIS School Lab Inventory", department_id="DEPT-SED", steward_name="State EMIS Coordinator", frequency="MONTHLY", last_success_at=_iso_days_ago(45), record_count=0, status="FAILED"),
+    ])
+    db.add(
+        ContentPageVersion(
+            id="CMSV-001", page_id="CMS-001", version=1,
+            title_en="G.O.(Ms) No. 31 Citizen Participation Charter",
+            title_ta="அரசாணை எண். 31 மக்கள் பங்கேற்பு சாசனம்",
+            body_en="Citizens can track projects on Vetri Tamil Nadu, raise linked demands on Makkal Arangam, trigger Government consideration at 10,000 signatures, and trigger a 1-day Legislative Assembly debate at 5,00,000 signatures.",
+            body_ta="குடிமக்கள் வெற்றி தமிழ்நாடு தளத்தில் திட்டங்களை கண்காணிக்கவும், மக்கள் அரங்கத்தில் கோரிக்கை வைக்கவும், 10,000 கையொப்பங்களில் அரசு பரிசீலனை மற்றும் 5,00,000 கையொப்பங்களில் சட்டமன்ற விவாதத்தைத் தூண்டவும் முடியும்.",
+            saved_by="USR-DPMU",
+        )
+    )
+
+    # Mark all seeded entities is_demo=True for strict production provenance safety
+    for model_cls in (Department, Position, Person, Scheme, Project, Asset, GovService, GODocument, DemandOrPetition):
+        db.query(model_cls).update({"is_demo": True})
+
     db.commit()
     rebuild_fts5(db)

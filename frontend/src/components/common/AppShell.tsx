@@ -210,25 +210,34 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               {lang === 'en' ? 'தமிழ்' : 'English'}
             </button>
 
-            {/* Demo Role Switcher */}
-            <label className="inline-flex items-center gap-1">
-              <span className="sr-only">Switch Demo Role</span>
-              <select
-                aria-label="Demo Role Switcher"
-                value={user?.role || 'ANONYMOUS'}
-                onChange={(e) => handleRoleSwitch(e.target.value)}
-                className="bg-slate-800 text-amber-300 border border-slate-600 rounded px-2 py-0.5 text-xs font-medium max-w-[175px]"
-              >
-                {DEMO_ROLES.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    Role: {r.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {/* Demo Role Switcher (Hidden in Production) */}
+            {import.meta.env.VITE_APP_ENV !== 'production' && (
+              <label className="inline-flex items-center gap-1">
+                <span className="sr-only">Switch Demo Role</span>
+                <select
+                  aria-label="Demo Role Switcher"
+                  value={user?.role || 'ANONYMOUS'}
+                  onChange={(e) => handleRoleSwitch(e.target.value)}
+                  className="bg-slate-800 text-amber-300 border border-slate-600 rounded px-2 py-0.5 text-xs font-medium max-w-[175px]"
+                >
+                  {DEMO_ROLES.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      Role: {r.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Demo / Seed Provenance Banner (Hidden in Production) */}
+      {import.meta.env.VITE_APP_ENV !== 'production' && (
+        <div className="bg-amber-100 border-b border-amber-300 text-[#92400E] text-xs px-3 py-1.5 text-center font-semibold">
+          DEMO / SEED DATA ACTIVE — Sample Government of Tamil Nadu records shown for review. Statutory SLA timelines pending GoTN confirmation (Q-003).
+        </div>
+      )}
 
       {/* Main Civic Header */}
       <header className="bg-[#0B3D91] text-white shadow-sm sticky top-0 z-30">
@@ -422,8 +431,19 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           )}
         </aside>
 
-        <main id="main-content" className="flex-1 min-w-0 px-3 sm:px-6 py-5 pb-24 lg:pb-8">
-          {children}
+        <main id="main-content" className="flex-1 min-w-0 px-3 sm:px-6 py-5 pb-24 lg:pb-8 flex flex-col">
+          <div className="flex-1">{children}</div>
+          <footer className="mt-10 pt-4 border-t border-slate-200 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <strong>Grievance Officer (DPDP Act 2023):</strong> grievance.vetri@tn.gov.in · 044-2567-1100
+            </div>
+            <div className="flex flex-wrap gap-3 font-medium">
+              <Link to="/privacy-rights" className="text-[#0B3D91] hover:underline">DPDP Privacy Rights</Link>
+              <Link to="/vetri" className="hover:underline">Vetri TN</Link>
+              <Link to="/makkal" className="hover:underline">Makkal Arangam</Link>
+              <Link to="/departments" className="hover:underline">Departments (KYG)</Link>
+            </div>
+          </footer>
         </main>
       </div>
 

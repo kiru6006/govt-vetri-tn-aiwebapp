@@ -8,6 +8,7 @@ import { ProjectDetail } from './pages/public/ProjectDetail';
 import { MakkalForum } from './pages/public/MakkalForum';
 import { PetitionDetail } from './pages/public/PetitionDetail';
 import { DepartmentsKYG } from './pages/public/DepartmentsKYG';
+import { PrivacyRightsPage } from './pages/public/PrivacyRightsPage';
 import { ActionCockpit } from './pages/official/ActionCockpit';
 import { GapDossierPage } from './pages/official/GapDossierPage';
 import { NodalWorkspace } from './pages/official/NodalWorkspace';
@@ -34,6 +35,7 @@ export function App() {
             <Route path="/makkal" element={<MakkalForum />} />
             <Route path="/makkal/:id" element={<PetitionDetail />} />
             <Route path="/departments" element={<DepartmentsKYG />} />
+            <Route path="/privacy-rights" element={<PrivacyRightsPage />} />
 
             {/* Official Action Cockpit Workspace */}
             <Route path="/official/cockpit" element={<ActionCockpit />} />

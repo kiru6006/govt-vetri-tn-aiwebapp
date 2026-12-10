@@ -100,6 +100,21 @@ def nodal_inbox(user: User = Depends(require_roles(OFFICIAL_ROLES)), db: Session
     }
 
 
+VALID_DEMAND_TRANSITIONS: dict[str, set[str]] = {
+    "SUBMITTED": {"AI_PROCESSING", "AWAITING_MODERATION", "ASSIGNED", "REJECTED"},
+    "AWAITING_MODERATION": {"ASSIGNED", "REJECTED"},
+    "ASSIGNED": {"UNDER_REVIEW", "ACTION_IN_PROGRESS", "ATR_PUBLISHED"},
+    "UNDER_REVIEW": {"ADDL_INFO_REQUESTED", "ACTION_IN_PROGRESS", "AWAITING_SENIOR_APPROVAL", "ATR_PUBLISHED"},
+    "ADDL_INFO_REQUESTED": {"UNDER_REVIEW", "ACTION_IN_PROGRESS"},
+    "ACTION_IN_PROGRESS": {"AWAITING_SENIOR_APPROVAL", "ATR_PUBLISHED"},
+    "AWAITING_SENIOR_APPROVAL": {"ATR_PUBLISHED", "ACTION_IN_PROGRESS"},
+    "ATR_PUBLISHED": {"CLOSED", "REOPENED"},
+    "REOPENED": {"UNDER_REVIEW", "ACTION_IN_PROGRESS", "ATR_PUBLISHED"},
+    "CLOSED": {"REOPENED"},
+    "REJECTED": {"AWAITING_MODERATION"},
+}
+
+
 @workflow_router.patch("/demands/{demand_id}/status")
 def update_demand_status(
     demand_id: str,
@@ -107,6 +122,8 @@ def update_demand_status(
     user: User = Depends(require_roles(OFFICIAL_ROLES)),
     db: Session = Depends(get_db),
 ):
+    from app.core.audit import write_audit_log
+
     d = db.get(DemandOrPetition, demand_id)
     if not d:
         raise HTTPException(status_code=404, detail="Demand not found")
@@ -117,6 +134,26 @@ def update_demand_status(
                 status_code=400,
                 detail="Cannot close a demand without a published Action Taken Report (ATR).",
             )
+    allowed = VALID_DEMAND_TRANSITIONS.get(d.lifecycle_status, set())
+    if payload.to_status != d.lifecycle_status and payload.to_status not in allowed:
+        write_audit_log(
+            db,
+            action="INVALID_STATE_TRANSITION_BLOCKED",
+            entity_type="DEMAND",
+            entity_id=d.id,
+            actor_user_id=user.id,
+            actor_role=user.role,
+            before={"status": d.lifecycle_status},
+            after={"attempted": payload.to_status},
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "INVALID_STATE_TRANSITION",
+                "message_en": f"Transition from '{d.lifecycle_status}' to '{payload.to_status}' is not permitted.",
+            },
+        )
     old = d.lifecycle_status
     d.lifecycle_status = payload.to_status
     d.updated_at = datetime.now(timezone.utc).isoformat()
@@ -130,6 +167,16 @@ def update_demand_status(
             actor_position_id=user.position_id,
             remarks=payload.remarks,
         )
+    )
+    write_audit_log(
+        db,
+        action="DEMAND_STATUS_CHANGED",
+        entity_type="DEMAND",
+        entity_id=d.id,
+        actor_user_id=user.id,
+        actor_role=user.role,
+        before={"status": old},
+        after={"status": payload.to_status},
     )
     db.commit()
     return {"demand_id": d.id, "from_status": old, "to_status": d.lifecycle_status}

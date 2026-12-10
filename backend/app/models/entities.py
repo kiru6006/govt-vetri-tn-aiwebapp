@@ -48,6 +48,7 @@ class Department(Base):
     data_fiduciary_name: Mapped[str] = mapped_column(String(160), nullable=False)
     template_config_json: Mapped[str] = mapped_column(Text, default="{}")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
 
 
@@ -65,6 +66,7 @@ class Position(Base):
     office_email: Mapped[str | None] = mapped_column(String(160))
     camp_office_phone: Mapped[str | None] = mapped_column(String(40))
     is_vacant: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class Person(Base):
@@ -76,6 +78,7 @@ class Person(Base):
     cadre: Mapped[str | None] = mapped_column(String(40))
     cug_mobile: Mapped[str | None] = mapped_column(String(40))
     official_email: Mapped[str | None] = mapped_column(String(160))
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class PositionAssignment(Base):
@@ -142,6 +145,7 @@ class Scheme(Base):
     budget_crore: Mapped[float] = mapped_column(Float, default=0.0)
     status: Mapped[str] = mapped_column(String(24), default="ACTIVE")
     go_reference: Mapped[str | None] = mapped_column(String(120))
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
 
 
@@ -177,6 +181,7 @@ class Project(Base):
     rating_count: Mapped[int] = mapped_column(Integer, default=0)
     support_count: Mapped[int] = mapped_column(Integer, default=0)
     oppose_count: Mapped[int] = mapped_column(Integer, default=0)
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
 
     __table_args__ = (
@@ -197,6 +202,7 @@ class Asset(Base):
     geo_lng: Mapped[float | None] = mapped_column(Float)
     condition_status: Mapped[str] = mapped_column(String(32), default="GOOD")
     last_inspected_at: Mapped[str | None] = mapped_column(String(40))
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class GovService(Base):
@@ -211,6 +217,7 @@ class GovService(Base):
     service_url: Mapped[str | None] = mapped_column(String(255))
     linked_go_id: Mapped[str | None] = mapped_column(ForeignKey("go_documents.id"))
     status: Mapped[str] = mapped_column(String(24), default="ACTIVE")
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class GODocument(Base):
@@ -228,6 +235,7 @@ class GODocument(Base):
     summary_ta: Mapped[str | None] = mapped_column(Text)
     full_text: Mapped[str | None] = mapped_column(Text)
     pdf_url: Mapped[str | None] = mapped_column(String(255))
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
 
 
@@ -275,6 +283,8 @@ class DemandOrPetition(Base):
     sla_due_at: Mapped[str | None] = mapped_column(String(40))
     sla_breached: Mapped[bool] = mapped_column(Boolean, default=False)
     reopen_count: Mapped[int] = mapped_column(Integer, default=0)
+    campaign_end_date: Mapped[str | None] = mapped_column(String(40))
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
     updated_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
 
@@ -331,6 +341,7 @@ class Attachment(Base):
     size_bytes: Mapped[int] = mapped_column(Integer, default=0)
     storage_path: Mapped[str] = mapped_column(String(255), nullable=False)
     sha256_checksum: Mapped[str] = mapped_column(String(128), nullable=False)
+    scan_status: Mapped[str] = mapped_column(String(24), default="QUARANTINED")
     uploaded_by: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     uploaded_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
 
@@ -349,6 +360,9 @@ class SLAConfiguration(Base):
     tier1_10k_response_days: Mapped[int] = mapped_column(Integer, default=15)
     petition_validity_days: Mapped[int] = mapped_column(Integer, default=90)
     appeal_resolution_days: Mapped[int] = mapped_column(Integer, default=7)
+    is_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    escalation_ladder_json: Mapped[str] = mapped_column(Text, default="[]")
 
 
 class SubmissionStatusHistory(Base):
@@ -395,6 +409,10 @@ class Directive(Base):
     stage: Mapped[str] = mapped_column(String(32), default="DIRECTIVE_ISSUED")
     due_date: Mapped[str] = mapped_column(String(32), nullable=False)
     readiness_status: Mapped[str] = mapped_column(String(24), default="PENDING_INPUT")
+    legal_basis: Mapped[str | None] = mapped_column(String(160))
+    completion_claim: Mapped[str | None] = mapped_column(Text)
+    verification_result: Mapped[str | None] = mapped_column(String(32))  # VERIFIED | REJECTED | PENDING
+    closure_authority_id: Mapped[str | None] = mapped_column(String(48))
     created_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
 
 
@@ -422,6 +440,8 @@ class ModerationResult(Base):
     entity_type: Mapped[str] = mapped_column(String(24), nullable=False)
     entity_id: Mapped[str] = mapped_column(String(48), nullable=False)
     model_name: Mapped[str] = mapped_column(String(80), default="vetri-deterministic-v1")
+    model_version: Mapped[str] = mapped_column(String(32), default="1.0.0")
+    input_hash: Mapped[str | None] = mapped_column(String(128))
     prompt_version: Mapped[str] = mapped_column(String(32), default="art19-v1.0")
     detected_language: Mapped[str] = mapped_column(String(16), default="en")
     decision: Mapped[str] = mapped_column(String(24), nullable=False)  # AUTO_APPROVED | HITL_HOLD | AUTO_REJECTED
@@ -466,6 +486,9 @@ class GapFinding(Base):
     required_action: Mapped[str] = mapped_column(Text, nullable=False)
     evidence_json: Mapped[str] = mapped_column(Text, default="{}")
     confidence_score: Mapped[float] = mapped_column(Float, default=0.92)
+    confidence_state: Mapped[str] = mapped_column(String(40), default="CORROBORATED")
+    source_freshness_at: Mapped[str | None] = mapped_column(String(40))
+    data_completeness_pct: Mapped[float] = mapped_column(Float, default=100.0)
     status: Mapped[str] = mapped_column(String(32), default="OPEN")
     resolved_note: Mapped[str | None] = mapped_column(Text)
     detected_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
@@ -533,6 +556,8 @@ class AuditLog(Base):
     before_json: Mapped[str | None] = mapped_column(Text)
     after_json: Mapped[str | None] = mapped_column(Text)
     request_id: Mapped[str | None] = mapped_column(String(64))
+    prev_hash: Mapped[str | None] = mapped_column(String(128))
+    entry_hash: Mapped[str | None] = mapped_column(String(128))
     created_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
 
 
@@ -562,3 +587,142 @@ class DataQualityException(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="OPEN")
     detected_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
+
+
+# ── 7. Phase A/B/C Governance, Compliance, Evidence & Execution Tables ───────
+
+
+class FeatureFlag(Base):
+    __tablename__ = "feature_flags"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[bool] = mapped_column(Boolean, default=False)
+    scope: Mapped[str] = mapped_column(String(32), default="GLOBAL")
+    description: Mapped[str | None] = mapped_column(String(240))
+    changed_by: Mapped[str | None] = mapped_column(String(48))
+    updated_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
+
+
+class DataPrincipalRequest(Base):
+    __tablename__ = "data_principal_requests"
+
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
+    request_type: Mapped[str] = mapped_column(String(24), nullable=False)  # ACCESS | CORRECTION | ERASURE | GRIEVANCE
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="OPEN")  # OPEN | IN_PROGRESS | COMPLETED | REJECTED
+    due_date: Mapped[str] = mapped_column(String(40), nullable=False)
+    resolution_note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
+
+
+class BreachIncident(Base):
+    __tablename__ = "breach_incidents"
+
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    severity: Mapped[str] = mapped_column(String(24), default="HIGH")
+    detected_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
+    cert_in_due_at: Mapped[str] = mapped_column(String(40), nullable=False)  # +6h statutory timer
+    reported_at: Mapped[str | None] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(24), default="OPEN")
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class NotificationPreference(Base):
+    __tablename__ = "notification_preferences"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    in_app: Mapped[bool] = mapped_column(Boolean, default=True)
+    sms: Mapped[bool] = mapped_column(Boolean, default=True)
+    email: Mapped[bool] = mapped_column(Boolean, default=False)
+    whatsapp: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
+
+
+class ContentPageVersion(Base):
+    __tablename__ = "content_page_versions"
+
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    page_id: Mapped[str] = mapped_column(ForeignKey("content_pages.id"), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    title_en: Mapped[str] = mapped_column(String(220), nullable=False)
+    title_ta: Mapped[str] = mapped_column(String(220), nullable=False)
+    body_en: Mapped[str] = mapped_column(Text, nullable=False)
+    body_ta: Mapped[str] = mapped_column(Text, nullable=False)
+    saved_by: Mapped[str | None] = mapped_column(String(48))
+    saved_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
+
+
+class EvidenceRecord(Base):
+    __tablename__ = "evidence_records"
+
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    entity_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    entity_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    evidence_class: Mapped[str] = mapped_column(String(8), nullable=False)  # E1..E6
+    source_dept: Mapped[str] = mapped_column(String(120), nullable=False)
+    source_ref: Mapped[str] = mapped_column(String(160), nullable=False)
+    verified_at: Mapped[str | None] = mapped_column(String(40))
+    integrity_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    access_class: Mapped[str] = mapped_column(String(24), default="OFFICIAL")
+
+
+class CrossDepartmentCase(Base):
+    __tablename__ = "cross_department_cases"
+
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    lead_department_id: Mapped[str] = mapped_column(ForeignKey("departments.id"), nullable=False)
+    lead_position_id: Mapped[str | None] = mapped_column(ForeignKey("positions.id"))
+    supporting_dept_ids_json: Mapped[str] = mapped_column(Text, default="[]")
+    blocker_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    recovery_plan: Mapped[str | None] = mapped_column(Text)
+    escalation_level: Mapped[str] = mapped_column(String(24), default="DISTRICT")
+    status: Mapped[str] = mapped_column(String(24), default="OPEN")
+    closure_evidence_id: Mapped[str | None] = mapped_column(String(48))
+    created_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
+
+
+class DecisionRecord(Base):
+    __tablename__ = "decision_records"
+
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    meeting_ref: Mapped[str] = mapped_column(String(80), nullable=False)
+    authority_position_id: Mapped[str | None] = mapped_column(ForeignKey("positions.id"))
+    issue: Mapped[str] = mapped_column(Text, nullable=False)
+    decision: Mapped[str] = mapped_column(Text, nullable=False)
+    conditions: Mapped[str | None] = mapped_column(Text)
+    dissent: Mapped[str | None] = mapped_column(Text)
+    next_review_date: Mapped[str | None] = mapped_column(String(32))
+    linked_directive_id: Mapped[str | None] = mapped_column(String(48))
+    created_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
+
+
+class DataSource(Base):
+    __tablename__ = "data_sources"
+
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    system_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    department_id: Mapped[str] = mapped_column(ForeignKey("departments.id"), nullable=False)
+    steward_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    frequency: Mapped[str] = mapped_column(String(32), default="DAILY")
+    last_success_at: Mapped[str | None] = mapped_column(String(40))
+    record_count: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(24), default="HEALTHY")  # HEALTHY | DELAYED | FAILED
+
+
+class FieldVerification(Base):
+    __tablename__ = "field_verifications"
+
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    entity_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    entity_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    inspector_position_id: Mapped[str | None] = mapped_column(ForeignKey("positions.id"))
+    checklist_json: Mapped[str] = mapped_column(Text, default="{}")
+    geo_lat: Mapped[float | None] = mapped_column(Float)
+    geo_lng: Mapped[float | None] = mapped_column(Float)
+    notes: Mapped[str] = mapped_column(Text, nullable=False)
+    recommendation: Mapped[str] = mapped_column(String(32), default="PROCEED")
+    supervisor_status: Mapped[str] = mapped_column(String(24), default="PENDING_REVIEW")
+    created_at: Mapped[str] = mapped_column(String(40), default=utcnow_iso)
